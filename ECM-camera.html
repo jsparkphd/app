@@ -156,7 +156,15 @@ function fname(){
   const d=shot;
   const clean=s=>s.trim().replace(/[\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,'_').replace(/^_+|_+$/g,'');
   const memo=clean($('note').value).slice(0,40);
-  return ['ECML',clean($('who').value),`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`,`${pad(d.getHours())}${pad(d.getMinutes())}`,memo].filter(Boolean).join('-')+'.jpg';
+  return ['ECML',clean($('who').value),`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`,`${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,memo].filter(Boolean).join('-')+'.jpg';
+}
+// never reuse a file name: same name again gets _2, _3 ...
+function uniqueName(name){
+  let used={};try{used=JSON.parse(localStorage.getItem('ecmUsedNames')||'{}')}catch(e){}
+  const keys=Object.keys(used);if(keys.length>2000)keys.slice(0,keys.length-1000).forEach(k=>delete used[k]);
+  const n=(used[name]||0)+1;used[name]=n;
+  try{localStorage.setItem('ecmUsedNames',JSON.stringify(used))}catch(e){}
+  return n>1?name.replace(/\.jpg$/,'_'+n+'.jpg'):name;
 }
 function info(){
   $('fname').textContent='File name: '+fname();
@@ -262,7 +270,7 @@ async function trySave(blob,name,url){
 
 $('save').addEventListener('click',()=>{
   if(!img)return;draw();
-  const name=fname();
+  const name=uniqueName(fname());
   $('cv').toBlob(b=>{
     if(!b){toast('Could not create the image');return}
     trySave(b,name,addRecent(b,name));
