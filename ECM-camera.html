@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECM Specimen Camera</title>
+<meta name="claude:search" content="A mobile camera tool for lab specimen photos that stamps ECM-author, date, weekday and time on one line, with a note below it, in a small translucent box in a corner of the photo. The author is bold and everything else is plain text at the same size. Saves JPEGs at 1080p by default, named ECML-author-date-time-note.">
+<meta name="theme-color" content="#16191c">
+<link rel="manifest" href="ECM-camera-manifest.webmanifest">
+<link rel="apple-touch-icon" href="ECM-camera-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ECM Camera">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--ink:light-dark(#0d0f11,#eef1f3);--pan:light-dark(#ffffff,#22262a);--line:light-dark(#b9c1c8,#363b40);--mute:light-dark(#4a535b,#a3acb4);--acc:#e8251a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;padding-bottom:96px}
+h1{font-weight:800;font-size:22px;line-height:1.1;margin:0}
+input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:0;font-weight:700;cursor:pointer;background:var(--pan);color:var(--ink)}
+.btn.pri{background:var(--acc);color:#fff}.btn:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;max-width:880px;margin:0 auto}
+header small{color:var(--mute);font-size:13px}
+</style>
+<header>
+  <div><h1>Specimen Camera</h1><small>Stamps author · date · day · time and a note on your photo</small></div>
+</header>
+
+<style>
+.stage{max-width:880px;margin:0 auto;padding:0 16px}
+.view{position:relative;background:#0d0f11;border-radius:16px;overflow:hidden;min-height:46vh;display:grid;place-items:center}
+#cv{display:none;width:100%;height:auto;max-height:70vh;object-fit:contain}
+.view.has #cv{display:block}.view.has .empty{display:none}
+.empty{display:grid;justify-items:center;gap:14px;color:#d5dbe0;text-align:center;padding:32px}
+.empty svg{width:64px;height:64px}
+.empty .btn{min-width:180px}
+.meta{font-size:13px;color:var(--mute);margin:8px 2px 0}
+</style>
+<style>
+.inst{max-width:848px;margin:0 auto 12px;background:var(--pan);border:2px solid var(--acc);border-radius:16px;padding:16px;display:grid;gap:10px}
+.inst[hidden]{display:none}
+.inst b{font-size:17px}.inst p{margin:0;font-size:15px}
+.inst .row{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<div style="padding:0 16px"><div class="inst" id="inst" hidden>
+  <b>Install ECML Camera</b>
+  <p id="instMsg"></p>
+  <div class="row"><button class="btn pri" id="instBtn" hidden>Install app</button><button class="btn" id="instClose" style="border:1px solid var(--line)">Close</button></div>
+</div></div>
+
+<section class="stage">
+  <div class="view" id="view">
+    <canvas id="cv" aria-label="Preview of the stamped photo"></canvas>
+    <div class="empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>
+      <label for="cam" class="btn pri">Take a photo</label>
+      <label for="pick" class="btn">Choose from gallery</label>
+    </div>
+  </div>
+  <p class="meta" id="meta"></p>
+  <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+  <input type="file" id="pick" accept="image/*" hidden>
+</section>
+
+<style>
+.form{max-width:880px;margin:12px auto 0;padding:0 16px;display:grid;gap:12px}
+.card{background:var(--pan);border-radius:16px;padding:16px;display:grid;gap:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.grid{grid-template-columns:minmax(0,1fr)}}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
+label.f input,label.f textarea,label.f select{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:transparent;min-height:44px;width:100%}
+label.f textarea{min-height:76px;resize:vertical}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.card h2{font-weight:700;font-size:15px;line-height:1.2;margin:0}
+.name{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+</style>
+<section class="form">
+  <div class="card">
+    <h2>Stamp text</h2>
+    <label class="f">Author<input id="who" placeholder="Your name" autocomplete="off"></label>
+    <label class="f">Note<textarea id="note" placeholder="e.g. After annealing, fracture surface"></textarea></label>
+    <div class="name" id="fname"></div>
+  </div>
+
+  <div class="card">
+    <h2>Settings</h2>
+    <div class="grid">
+      <label class="f">Position<select id="pos"><option value="bl">Bottom left</option><option value="br">Bottom right</option><option value="tl">Top left</option><option value="tr">Top right</option></select></label>
+      <label class="f">Text size<select id="size"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
+      <label class="f">Save resolution<select id="res"><option value="720">720p (1280×720)</option><option value="1080" selected>1080p (1920×1080)</option><option value="1440">1440p (2560×1440)</option><option value="2160">4K (3840×2160)</option><option value="0">Original size</option></select></label>
+      <label class="chk"><input type="checkbox" id="box" checked>Translucent background box</label>
+    </div>
+  </div>
+
+  <div class="card" id="recentCard" hidden>
+    <h2>Saved this session</h2>
+    <div class="recent" id="recent"></div>
+  </div>
+</section>
+
+<style>
+.recent{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+.recent button{flex:none;scroll-snap-align:start;border:0;padding:0;border-radius:8px;overflow:hidden;width:88px;height:88px;cursor:pointer;background:#000}
+.recent img{width:100%;height:100%;object-fit:cover;display:block}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--pan);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:880px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
+.bar .btn{width:100%;padding:0 8px;border:1px solid var(--line)}
+.bar .btn.pri{border-color:var(--acc)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#0d0f11;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+.toast.on{opacity:1}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;z-index:9}
+.sheet.on{display:flex}
+.sheet img{max-width:100%;max-height:72vh;border-radius:8px}
+.sheet p{color:#fff;margin:0;text-align:center;font-size:15px}
+</style>
+<nav class="bar">
+  <div class="in">
+    <label for="cam" class="btn">Camera</label>
+    <label for="pick" class="btn">Gallery</label>
+    <button class="btn pri" id="save" disabled>Save photo</button>
+  </div>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<div class="sheet" id="sheet">
+  <img id="sheetImg" alt="Stamped photo to save">
+  <p>Press and hold the photo, then choose “Save to Photos”.</p>
+  <button class="btn" id="sheetClose">Close</button>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const KEY='specimenStamp.v2';
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const pad=n=>String(n).padStart(2,'0');
+const ids=['who','note','pos','size','res','box'];
+const inClaude=!!window.claude;
+let img=null, shot=new Date(), dl=null;
+
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}})}catch(e){}
+function persist(){try{const o={};ids.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+try{window.claude?.use?.('downloads').then(v=>{dl=v}).catch(()=>{})}catch(e){}
+
+const stampText=d=>`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} (${DAYS[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function fname(){
+  const d=shot;
+  const clean=s=>s.trim().replace(/[\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,'_').replace(/^_+|_+$/g,'');
+  const memo=clean($('note').value).slice(0,40);
+  return ['ECML',clean($('who').value),`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`,`${pad(d.getHours())}${pad(d.getMinutes())}`,memo].filter(Boolean).join('-')+'.jpg';
+}
+function info(){
+  $('fname').textContent='File name: '+fname();
+  if(img)$('meta').textContent=`Taken ${stampText(shot)} · Saved size ${$('cv').width}×${$('cv').height}`;
+}
+
+async function load(file,fromCam){
+  if(!file)return;
+  try{img=await createImageBitmap(file,{imageOrientation:'from-image'})}
+  catch(e){img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
+  shot=fromCam?new Date():new Date(file.lastModified||Date.now());
+  $('view').classList.add('has');$('save').disabled=false;
+  draw();
+}
+$('cam').addEventListener('change',e=>{load(e.target.files[0],true);e.target.value=''});
+$('pick').addEventListener('change',e=>{load(e.target.files[0],false);e.target.value=''});
+
+function wrap(x,text,max){
+  const out=[];
+  for(const para of text.split('\n')){
+    let line='';
+    for(const ch of para){
+      if(x.measureText(line+ch).width>max&&line){
+        const sp=line.lastIndexOf(' ');
+        if(sp>0&&sp>line.length-12){out.push(line.slice(0,sp));line=line.slice(sp+1)+ch}
+        else{out.push(line);line=ch}
+      }else line+=ch;
+    }
+    if(line.trim())out.push(line);
+  }
+  return out;
+}
+
+function draw(){
+  info();
+  if(!img)return;
+  const c=$('cv'),x=c.getContext('2d');
+  let w=img.width,h=img.height;const r=+$('res').value;
+  const k=r?Math.min(1,r/Math.min(w,h)):Math.min(1,6000/Math.max(w,h));
+  w=Math.round(w*k);h=Math.round(h*k);
+  c.width=w;c.height=h;x.drawImage(img,0,0,w,h);
+
+  const fs=Math.min(w,h)/({s:28,m:18,l:13}[$('size').value]||18);
+  const F='system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+  const B=`700 ${fs}px ${F}`,N=`400 ${fs}px ${F}`;
+  const lh=fs*1.35,pd=fs*0.5,maxW=w*0.94-pd*2;
+
+  const nm=$('who').value.trim(),who=nm?'ECM-'+nm:'ECM',rest=stampText(shot);
+  x.font=B;const ww=who?x.measureText(who+'  ').width:0;
+  x.font=N;const rw=x.measureText(rest).width;
+  const memo=wrap(x,$('note').value.trim(),maxW);
+  let bodyW=ww+rw;memo.forEach(t=>{bodyW=Math.max(bodyW,x.measureText(t).width)});
+
+  const bw=Math.min(bodyW,maxW)+pd*2, bh=pd*2+lh*(1+memo.length);
+  const m=Math.min(w,h)*0.02,p=$('pos').value;
+  const bx=p[1]==='l'?m:w-m-bw, by=p[0]==='t'?m:h-m-bh;
+
+  if($('box').checked){
+    x.fillStyle='rgba(0,0,0,.42)';x.beginPath();
+    x.roundRect?x.roundRect(bx,by,bw,bh,fs*0.3):x.rect(bx,by,bw,bh);x.fill();
+  }
+  x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=fs*0.2;x.textBaseline='middle';x.fillStyle='#fff';
+  let cy=by+pd+lh/2;
+  if(who){x.font=B;x.fillText(who,bx+pd,cy)}
+  x.font=N;x.fillText(rest,bx+pd+ww,cy);
+  memo.forEach(t=>{cy+=lh;x.fillText(t,bx+pd,cy)});
+  x.shadowBlur=0;
+  info();
+}
+
+ids.forEach(k=>$(k).addEventListener('input',()=>{persist();draw()}));
+$('sheetClose').addEventListener('click',()=>$('sheet').classList.remove('on'));
+
+function addRecent(blob,name){
+  const url=URL.createObjectURL(blob);
+  $('recentCard').hidden=false;
+  const b=document.createElement('button');b.setAttribute('aria-label',name);
+  const i=document.createElement('img');i.src=url;i.alt='';b.append(i);
+  b.addEventListener('click',()=>trySave(blob,name,url));
+  $('recent').prepend(b);
+  return url;
+}
+
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+async function trySave(blob,name,url){
+  if(dl){
+    try{await dl.save({filename:name,data:blob});toast('Saved');return}
+    catch(e){
+      if(e&&e.code==='declined'){toast('Save cancelled');return}
+      if(e&&e.code==='rate_limited'){toast('Please try again in a moment');return}
+    }
+  }
+  if(!inClaude){
+    const f=new File([blob],name,{type:'image/jpeg'});
+    if(isIOS&&navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
+    }
+    const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+    toast('Saved to Downloads');return;
+  }
+  $('sheetImg').src=url;$('sheet').classList.add('on');
+}
+
+$('save').addEventListener('click',()=>{
+  if(!img)return;draw();
+  const name=fname();
+  $('cv').toBlob(b=>{
+    if(!b){toast('Could not create the image');return}
+    trySave(b,name,addRecent(b,name));
+  },'image/jpeg',0.92);
+});
+
+// install menu
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let deferred=null;
+function showInstall(){
+  if(inClaude)return;
+  const box=$('inst'),msg=$('instMsg');
+  if(standalone){msg.textContent='ECML Camera is already installed. You are using the app now.';$('instBtn').hidden=true}
+  else if(deferred){msg.textContent='Tap “Install app” to add ECML Camera to your home screen. After that it works without internet.';$('instBtn').hidden=false}
+  else if(isIOS){msg.textContent='In Safari, tap the Share button (square with an arrow), then “Add to Home Screen”. After that it works without internet.'}
+  else{msg.textContent='Open the browser menu (⋮) and tap “Install app” or “Add to Home screen”. After that it works without internet.'}
+  box.hidden=false;
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!$('inst').hidden||location.hash==='#install')showInstall()});
+addEventListener('appinstalled',()=>{deferred=null;$('inst').hidden=true;toast('ECML Camera installed')});
+$('instBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('instBtn').hidden=true});
+$('instClose').addEventListener('click',()=>{$('inst').hidden=true;if(location.hash)history.replaceState(null,'',location.pathname)});
+if(location.hash==='#install')showInstall();
+
+info();
+if(!inClaude&&'serviceWorker' in navigator&&location.protocol!=='file:'){
+  navigator.serviceWorker.register('ECM-camera-sw.js',{scope:'./ECM-camera'}).catch(()=>{});
+}
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
