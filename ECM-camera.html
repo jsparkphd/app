@@ -231,7 +231,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.16 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.17 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -254,7 +254,7 @@ let holdShot=false, src='', img=null, shot=new Date(), dl=null, stream=null, liv
 const video=document.createElement('video');
 video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('muted','');
 
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}});if(s.orient)S.orient=/^p/.test(s.orient)||s.orient==='port'?'p34':'l43';if(!s.resMig&&$('res'))$('res').value='L1600';if(s.rot!=null)S.rot=s.rot|0;if(s.mode==='video')S.mode='video';if(!s.sndMig)$('vsound').checked=true}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}});if(s.orient)S.orient=/^p/.test(s.orient)||s.orient==='port'?'p34':'l43';if(!s.resMig&&$('res'))$('res').value='L1600';if(s.rot!=null)S.rot=s.rot|0;if(!s.sndMig)$('vsound').checked=true}catch(e){}
 // every start begins with an empty note (author and settings are kept)
 $('note').value='';
 function persist(){try{const o={orient:S.orient,rot:S.rot,mode:S.mode,resMig:1,sndMig:1};ids.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
@@ -487,7 +487,7 @@ for(const ev of['pointerup','pointercancel','pointerleave'])$('frame').addEventL
   if(ev==='pointerup'&&tap&&pts.size===1&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<12&&Date.now()-tap.t<600)tapFocus(e.clientX,e.clientY);
   if(ev!=='pointerleave'||pts.has(e.pointerId))tap=null;
   pts.delete(e.pointerId);if(pts.size<2)pinch0=0});
-function stopCamera(){live=false;cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null}
+function stopCamera(){if(typeof dropMic==='function')dropMic();live=false;cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null}
 function noLive(){setMode('idle');toast('Live camera is not available here. Use the phone camera app or the gallery.')}
 
 $('start').addEventListener('click',()=>{loadedFromFile=false;startCamera()});
@@ -522,7 +522,10 @@ async function enhanceFrames(first){
 var rec=null,pendingVideo=null,wl=null;
 const SEG_MS=10*60*1000;
 function vidSize(){const A=aspect(),r=+$('vres').value||720;return A>=1?[Math.round(r*A/2)*2,r]:[r,Math.round(r/A/2)*2]}
-function pickMime(){for(const m of['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m;return ''}
+function pickMime(withAudio){
+  const A=['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4;codecs="avc1.42E01E,opus"','video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/mp4','video/webm'];
+  const V=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  for(const m of(withAudio?A:V))if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m;return ''}
 const fmtT=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+':'+pad(m):pad(m))+':'+pad(s%60)};
 async function wake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){wl=null}}
 function unwake(){try{wl&&wl.release()}catch(e){}wl=null}
@@ -539,18 +542,26 @@ function saveVideo(blob,start,thumb){
   const name=uniqueName(fname(start,extOf(blob)));
   trySave(blob,name,addRecent(blob,name,thumb||' '));
 }
+let mic=null;
+async function getMic(){
+  if(mic&&mic.getAudioTracks().some(t=>t.readyState==='live'))return mic;
+  try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})}
+  catch(e){mic=null}
+  return mic;
+}
+function dropMic(){if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}}
 async function startRec(){
   if(!stream||!video.videoWidth){toast('Start the camera first');return}
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){toast('Video recording is not supported on this phone');return}
   const [W,H]=vidSize(),c=document.createElement('canvas');c.width=W;c.height=H;
   renderFrame(c.getContext('2d'),W,H);
   const cs=c.captureStream(30);let audio=null;
-  if($('vsound').checked){try{audio=await navigator.mediaDevices.getUserMedia({audio:true});audio.getAudioTracks().forEach(t=>cs.addTrack(t))}catch(e){toast('Microphone not allowed: recording without sound')}}
+  if($('vsound').checked){audio=await getMic();if(audio)audio.getAudioTracks().forEach(t=>cs.addTrack(t));else toast('Microphone not allowed: recording without sound')}
   const r=+$('vres').value;
-  rec={c,cs,audio,mime:pickMime(),bps:r>=1080?8e6:r>=720?5e6:2.5e6,t0:Date.now()};
+  rec={c,cs,audio,mime:pickMime(!!audio),bps:r>=1080?8e6:r>=720?5e6:2.5e6,t0:Date.now()};
   try{newSegment()}catch(e){rec=null;toast('Could not start recording');return}
-  wake();view.classList.add('recording');$('rect').hidden=false;$('rect').textContent='REC 00:00';
-  rec.tick=setInterval(()=>{if(!rec)return;$('rect').textContent='REC '+fmtT((Date.now()-rec.t0)/1000);if(Date.now()-rec.segStart>=SEG_MS)cutSegment()},500);
+  wake();view.classList.add('recording');$('rect').hidden=false;$('rect').textContent='REC 00:00'+(audio?' · sound':' · no sound');
+  rec.tick=setInterval(()=>{if(!rec)return;$('rect').textContent='REC '+fmtT((Date.now()-rec.t0)/1000)+(rec.audio&&rec.audio.getAudioTracks().some(t=>t.readyState==='live')?' · sound':' · no sound');if(Date.now()-rec.segStart>=SEG_MS)cutSegment()},500);
 }
 // every 10 minutes: close the current file, save it, keep recording into a new one
 async function cutSegment(){
@@ -560,8 +571,7 @@ async function cutSegment(){
 async function stopRec(review){
   if(!rec)return;const r=rec;clearInterval(r.tick);
   const thumb=thumbOf(r.c),b=await segBlob(r.seg);
-  if(r.audio)r.audio.getTracks().forEach(t=>t.stop());
-  r.cs.getTracks().forEach(t=>t.stop());
+  r.cs.getVideoTracks().forEach(t=>t.stop());
   rec=null;unwake();view.classList.remove('recording');$('rect').hidden=true;
   if(!review||!b.size){if(b.size)saveVideo(b,r.seg.start,thumb);info();return}
   pendingVideo={blob:b,start:r.seg.start,thumb};
@@ -575,7 +585,7 @@ function setModeUI(){
   document.querySelectorAll('.mb').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===S.mode)));
   $('shutter').setAttribute('aria-label',S.mode==='video'?'Start or stop recording':'Take photo');info();
 }
-document.querySelectorAll('.mb').forEach(b=>b.addEventListener('click',()=>{if(rec)return;S.mode=b.dataset.m;persist();setModeUI()}));
+document.querySelectorAll('.mb').forEach(b=>b.addEventListener('click',()=>{if(rec)return;S.mode=b.dataset.m;persist();setModeUI();if(S.mode==='video'&&$('vsound').checked)getMic();else dropMic()}));
 setModeUI();
 let busy=false;
 $('shutter').addEventListener('click',async()=>{
