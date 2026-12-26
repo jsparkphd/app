@@ -1,5 +1,5 @@
 // ECM Specimen Camera - offline cache (only for files starting with ECM-camera)
-const CACHE = 'ecm-camera-v14';
+const CACHE = 'ecm-camera-v15';
 const FILES = ['./ECM-camera.html', './ECM-camera-manifest.webmanifest', './ECM-camera-icon-192.png', './ECM-camera-icon-512.png'];
 
 self.addEventListener('install', e => {
