@@ -153,6 +153,11 @@ label.f textarea{min-height:76px;resize:vertical}
     <div class="name" id="fname"></div>
   </div>
 
+  <div class="card" id="recentCard" hidden>
+    <h2>Saved this session</h2>
+    <div class="recent" id="recent"></div>
+  </div>
+
   <div class="card">
     <h2>Settings</h2>
     <div class="grid">
@@ -163,10 +168,6 @@ label.f textarea{min-height:76px;resize:vertical}
     </div>
   </div>
 
-  <div class="card" id="recentCard" hidden>
-    <h2>Saved this session</h2>
-    <div class="recent" id="recent"></div>
-  </div>
 </section>
 
 <style>
@@ -532,7 +533,10 @@ $('save').addEventListener('click',()=>{
   const name=uniqueName(fname());
   $('cv').toBlob(b=>{
     if(!b){toast('Could not create the image');return}
-    trySave(b,name,addRecent(b,name));
+    const p=trySave(b,name,addRecent(b,name));
+    // back to the live camera for the next specimen
+    startCamera();
+    Promise.resolve(p).catch(()=>{});
   },'image/jpeg',0.95);
 });
 
