@@ -213,7 +213,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.11 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.12 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -230,13 +230,13 @@ const pad=n=>String(n).padStart(2,'0');
 const ids=['who','note','pos','size','res','box'];
 const inClaude=!!window.claude;
 const S={orient:'l43',rot:0};
-const FR={l43:[4/3,'4:3 Wide'],l169:[16/9,'16:9 Wide'],p34:[3/4,'3:4 Tall'],p916:[9/16,'9:16 Tall']},FO=['l43','l169','p34','p916'];
+const FR={l43:[4/3,'4:3 Wide'],l169:[16/9,'16:9 Wide'],p34:[3/4,'3:4 Tall'],p916:[9/16,'9:16 Tall']},FO=['l43','p34'];
 const aspect=()=>(FR[S.orient]||FR.l43)[0];
 let holdShot=false, src='', img=null, shot=new Date(), dl=null, stream=null, live=false, raf=0, Z=1, zMax=5, hwZoom=null, caps={}, fT=0;
 const video=document.createElement('video');
 video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('muted','');
 
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}});if(s.orient)S.orient=FR[s.orient]?s.orient:(s.orient==='port'?'p34':'l43');if(!s.resMig&&$('res'))$('res').value='L1600';if(s.rot!=null)S.rot=s.rot|0}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}});if(s.orient)S.orient=/^p/.test(s.orient)||s.orient==='port'?'p34':'l43';if(!s.resMig&&$('res'))$('res').value='L1600';if(s.rot!=null)S.rot=s.rot|0}catch(e){}
 function persist(){try{const o={orient:S.orient,rot:S.rot,resMig:1};ids.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
@@ -630,15 +630,22 @@ async function trySave(blob,name,url){
 $('save').addEventListener('click',()=>{
   if(!img)return;draw();
   const name=uniqueName(fname());
-  $('cv').toBlob(b=>{
+  encodeJpeg($('cv')).then(b=>{
     if(!b){toast('Could not create the image');return}
     const p=trySave(b,name,addRecent(b,name));
     afterSaved();
     // back to the live camera for the next specimen
     loadedFromFile=false;startCamera();
     Promise.resolve(p).catch(()=>{});
-  },'image/jpeg',0.95);
+  });
 });
+// JPEG of about 400 KB: start at good quality, step down only if the file is too big
+async function encodeJpeg(c){
+  const enc=q=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+  let best=null;
+  for(const q of[0.92,0.88,0.84,0.8,0.75,0.7,0.65,0.6,0.55,0.5]){const b=await enc(q);if(!b)break;best=b;if(b.size<=440*1024)break}
+  return best;
+}
 
 /* ---------- setup checklist ---------- */
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
