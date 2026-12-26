@@ -94,6 +94,17 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 .zoom{display:flex;align-items:center;justify-content:center;gap:10px;height:40px}
 .zb{width:52px;height:40px;border-radius:20px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
 .zb[aria-pressed=true]{background:#ffc400;border-color:#ffc400;color:#000}
+.mode{display:inline-flex;border:1px solid rgba(255,255,255,.35);border-radius:20px;overflow:hidden;margin-right:6px}
+.mb{height:40px;padding:0 12px;border:0;background:transparent;color:#fff;font-weight:800;font-size:14px;cursor:pointer}
+.mb[aria-pressed=true]{background:#fff;color:#000}
+#vp{display:none;max-width:100%;max-height:100%;background:#000}
+.view.vid[data-mode=shot] #cv,.view.vid #rotS{display:none!important}.view.vid[data-mode=shot] #vp{display:block}
+.rect{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;font-weight:800;font-size:15px;padding:6px 12px;border-radius:16px;display:flex;align-items:center;gap:8px}
+.rect[hidden]{display:none}.rect::before{content:"";width:10px;height:10px;border-radius:50%;background:#e8251a}
+.view.vmode #shutter{background:#fff;position:relative}
+.view.vmode #shutter::after{content:"";position:absolute;inset:12px;border-radius:50%;background:#e8251a;transition:all .15s}
+.view.recording #shutter::after{inset:20px;border-radius:6px}
+.view.recording .mode,.view.recording #aspect,.view.recording #rotL,.view.recording .hqrow{opacity:.35;pointer-events:none}
 .zoom input{flex:1;accent-color:var(--acc);height:32px}
 .zoom span{min-width:44px;text-align:right}
 .panel{display:none;background:#2a3038;border-top:1px solid #444c56}
@@ -115,6 +126,8 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
       <canvas id="pv" aria-label="Live camera view"></canvas>
       <div class="focus" id="focus"></div>
       <canvas id="cv" aria-label="Preview of the stamped photo"></canvas>
+      <video id="vp" playsinline controls loop aria-label="Recorded video"></video>
+      <div class="rect" id="rect" hidden>REC 00:00</div>
       <div class="empty">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>
         <button class="btn pri" id="start">Start camera</button>
@@ -124,7 +137,7 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
     </div>
     <div class="panel">
     <div class="ctrl live">
-      <div class="zoom" role="group" aria-label="Zoom"><button class="zb" data-z="1" aria-pressed="true">1×</button><button class="zb" data-z="2" aria-pressed="false">2×</button><button class="zb" data-z="3" aria-pressed="false">3×</button></div>
+      <div class="zoom" role="group" aria-label="Zoom"><span class="mode" role="group" aria-label="Photo or video"><button class="mb" data-m="photo" aria-pressed="true">Photo</button><button class="mb" data-m="video" aria-pressed="false">Video</button></span><button class="zb" data-z="1" aria-pressed="true">1×</button><button class="zb" data-z="2" aria-pressed="false">2×</button><button class="zb" data-z="3" aria-pressed="false">3×</button></div>
       <div class="row3">
         <button class="chip" id="aspect" aria-label="Switch landscape or portrait frame"></button>
         <button class="shutter" id="shutter" aria-label="Take photo"></button>
@@ -139,9 +152,9 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
         <button class="shutter savebtn" id="saveBig" aria-label="Save photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></button>
         <button class="chip" id="rotS" aria-label="Rotate photo 90 degrees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>90°</button>
       </div>
-      <div class="hqrow"><span class="note">Save this photo, or Retake</span></div>
+      <div class="hqrow"><span class="note" id="reviewNote">Save this photo, or Retake</span></div>
     </div>
-    <div class="noterow"><label for="qnote">Note</label><textarea id="qnote" rows="2" placeholder="Note for this photo (2 lines)" autocomplete="off"></textarea><button class="keep" id="keepNote" aria-pressed="false" title="Keep the note after saving"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></svg>Keep</button></div>
+    <div class="noterow"><label for="qnote">Note</label><textarea id="qnote" rows="2" placeholder="Note (2 lines)" autocomplete="off"></textarea><button class="keep" id="keepNote" aria-pressed="false" title="Keep the note after saving"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></svg>Keep</button></div>
     </div>
     <div class="flash" id="flash"></div>
   </div>
@@ -182,7 +195,9 @@ label.f textarea{min-height:76px;resize:vertical}
     <div class="grid">
       <label class="f">Position<select id="pos"><option value="bl">Bottom left</option><option value="br">Bottom right</option><option value="tl">Top left</option><option value="tr">Top right</option></select></label>
       <label class="f">Text size<select id="size"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
-      <label class="f">Save resolution<select id="res"><option value="L1600" selected>1600×1200 (default)</option><option value="720">720p (1280×720)</option><option value="1080">1080p (1920×1080)</option><option value="1440">1440p (2560×1440)</option><option value="2160">4K (3840×2160)</option><option value="0">Original size</option></select></label>
+      <label class="f">Photo resolution<select id="res"><option value="L1600" selected>1600×1200 (default)</option><option value="720">720p (1280×720)</option><option value="1080">1080p (1920×1080)</option><option value="1440">1440p (2560×1440)</option><option value="2160">4K (3840×2160)</option><option value="0">Original size</option></select></label>
+      <label class="f">Video resolution<select id="vres"><option value="540">540p (960×540)</option><option value="720" selected>720p (1280×720, default)</option><option value="1080">1080p (1920×1080)</option></select></label>
+      <label class="chk"><input type="checkbox" id="vsound">Record sound in videos</label>
       <label class="chk"><input type="checkbox" id="box" checked>Translucent background box</label>
     </div>
   </div>
@@ -192,6 +207,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .recent{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
 .recent button{flex:none;scroll-snap-align:start;border:0;padding:0;border-radius:8px;overflow:hidden;width:88px;height:88px;cursor:pointer;background:#000}
+.recent button{position:relative}.vtag{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;border-radius:8px;padding:1px 6px}
 .recent img{width:100%;height:100%;object-fit:cover;display:block}
 .bar[hidden]{display:none}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--pan);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:5}
@@ -215,7 +231,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.14 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.15 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -229,19 +245,19 @@ const $=i=>document.getElementById(i);
 const KEY='specimenStamp.v2';
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const pad=n=>String(n).padStart(2,'0');
-const ids=['who','note','pos','size','res','box'];
+const ids=['who','note','pos','size','res','box','vres','vsound'];
 const inClaude=!!window.claude;
-const S={orient:'l43',rot:0};
+const S={orient:'l43',rot:0,mode:'photo'};
 const FR={l43:[4/3,'4:3 Wide'],l169:[16/9,'16:9 Wide'],p34:[3/4,'3:4 Tall'],p916:[9/16,'9:16 Tall']},FO=['l43','p34'];
 const aspect=()=>(FR[S.orient]||FR.l43)[0];
 let holdShot=false, src='', img=null, shot=new Date(), dl=null, stream=null, live=false, raf=0, Z=1, zMax=5, hwZoom=null, caps={}, fT=0;
 const video=document.createElement('video');
 video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('muted','');
 
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}});if(s.orient)S.orient=/^p/.test(s.orient)||s.orient==='port'?'p34':'l43';if(!s.resMig&&$('res'))$('res').value='L1600';if(s.rot!=null)S.rot=s.rot|0}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}});if(s.orient)S.orient=/^p/.test(s.orient)||s.orient==='port'?'p34':'l43';if(!s.resMig&&$('res'))$('res').value='L1600';if(s.rot!=null)S.rot=s.rot|0;if(s.mode==='video')S.mode='video'}catch(e){}
 // every start begins with an empty note (author and settings are kept)
 $('note').value='';
-function persist(){try{const o={orient:S.orient,rot:S.rot,resMig:1};ids.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+function persist(){try{const o={orient:S.orient,rot:S.rot,mode:S.mode,resMig:1};ids.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
 try{window.claude?.use?.('downloads').then(v=>{dl=v}).catch(()=>{})}catch(e){}
@@ -259,12 +275,11 @@ const ro=new ResizeObserver(()=>{fit($('pv'));fit($('cv'))});ro.observe($('frame
 function aspectLabel(){$('aspect').textContent=(FR[S.orient]||FR.l43)[1]}
 aspectLabel();
 
-const stampText=d=>`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} (${DAYS[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-function fname(){
-  const d=shot;
+const stampText=(d,sec)=>`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} (${DAYS[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}${sec?':'+pad(d.getSeconds()):''}`;
+function fname(d=shot,ext='jpg'){
   const clean=s=>s.trim().replace(/[\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,'_').replace(/^_+|_+$/g,'');
   const memo=clean($('note').value).slice(0,40);
-  return ['ECML',clean($('who').value),`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`,`${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,memo].filter(Boolean).join('-')+'.jpg';
+  return ['ECML',clean($('who').value),`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`,`${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,memo].filter(Boolean).join('-')+'.'+ext;
 }
 // never reuse a file name: same name again gets _2, _3 ...
 function uniqueName(name){
@@ -272,13 +287,13 @@ function uniqueName(name){
   const keys=Object.keys(used);if(keys.length>2000)keys.slice(0,keys.length-1000).forEach(k=>delete used[k]);
   const n=(used[name]||0)+1;used[name]=n;
   try{localStorage.setItem('ecmUsedNames',JSON.stringify(used))}catch(e){}
-  return n>1?name.replace(/\.jpg$/,'_'+n+'.jpg'):name;
+  return n>1?name.replace(/\.(\w+)$/,'_'+n+'.$1'):name;
 }
 function info(){
-  $('fname').textContent='File name: '+fname();
+  $('fname').textContent='File name: '+fname(shot,window.pendingVideo?extOf(pendingVideo.blob):'jpg');
   const m=view.dataset.mode;
   if(m==='shot'&&img)$('meta').textContent=`Taken ${stampText(shot)} · Saved size ${$('cv').width}×${$('cv').height} · from ${src} (${img.width}×${img.height})`;
-  else if(m==='live'&&video.videoWidth){const g=geom(video.videoWidth,video.videoHeight);$('meta').textContent=`Live · camera ${video.videoWidth}×${video.videoHeight} · photo ${Math.round(g.cw)}×${Math.round(g.ch)} · tap the view to focus`}
+  else if(m==='live'&&video.videoWidth){const g=geom(video.videoWidth,video.videoHeight);$('meta').textContent=S.mode==='video'?`Live · camera ${video.videoWidth}×${video.videoHeight} · video ${vidSize().join('×')} · new file every 10 min`:`Live · camera ${video.videoWidth}×${video.videoHeight} · photo ${Math.round(g.cw)}×${Math.round(g.ch)} · tap the view to focus`}
   else $('meta').textContent='';
 }
 
@@ -298,10 +313,10 @@ function wrap(x,text,max){
   }
   return out;
 }
-function stamp(x,w,h,d){
+function stamp(x,w,h,d,sec){
   let fs=Math.min(w,h)/({s:28,m:18,l:13}[$('size').value]||18);
   const F='system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
-  const nm=$('who').value.trim(),who=nm?'ECM-'+nm:'ECM',rest=stampText(d);
+  const nm=$('who').value.trim(),who=nm?'ECM-'+nm:'ECM',rest=stampText(d,sec);
   // first line (author + date + time) must never be cut off: shrink the text until it fits
   const lineW=f=>{x.font=`700 ${f}px ${F}`;const a=x.measureText(who+'  ').width;x.font=`400 ${f}px ${F}`;return a+x.measureText(rest).width};
   const room=w*0.96;
@@ -388,7 +403,9 @@ function loop(){
     const g=geom(vw,vh),k=Math.min(1,1280/Math.max(g.cw,g.ch));
     const W=Math.round(g.cw*k),H=Math.round(g.ch*k),pv=$('pv');
     if(pv.width!==W||pv.height!==H){pv.width=W;pv.height=H;fit(pv);info()}
-    const x=pv.getContext('2d');renderFrame(x,W,H);stamp(x,W,H,new Date());
+    const x=pv.getContext('2d');
+    if(rec){const R=rec.c,rx=R.getContext('2d');renderFrame(rx,R.width,R.height);stamp(rx,R.width,R.height,new Date(),true);x.drawImage(R,0,0,W,H)}
+    else{renderFrame(x,W,H);stamp(x,W,H,new Date(),S.mode==='video')}
   }
   raf=requestAnimationFrame(loop);
 }
@@ -501,8 +518,68 @@ async function enhanceFrames(first){
   ox.putImageData(id,0,0);
   return out;
 }
+/* ---------- video recording ---------- */
+var rec=null,pendingVideo=null,wl=null;
+const SEG_MS=10*60*1000;
+function vidSize(){const A=aspect(),r=+$('vres').value||720;return A>=1?[Math.round(r*A/2)*2,r]:[r,Math.round(r/A/2)*2]}
+function pickMime(){for(const m of['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))return m;return ''}
+const fmtT=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+':'+pad(m):pad(m))+':'+pad(s%60)};
+async function wake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){wl=null}}
+function unwake(){try{wl&&wl.release()}catch(e){}wl=null}
+function newSegment(){
+  const opt={videoBitsPerSecond:rec.bps};if(rec.mime)opt.mimeType=rec.mime;
+  const mr=new MediaRecorder(rec.cs,opt),seg={mr,chunks:[],start:new Date()};
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)seg.chunks.push(e.data)};
+  mr.start(1000);rec.seg=seg;rec.segStart=Date.now();
+}
+function segBlob(seg){return new Promise(res=>{seg.mr.onstop=()=>res(new Blob(seg.chunks,{type:(seg.mr.mimeType||rec.mime||'video/webm').split(';')[0]}));try{seg.mr.stop()}catch(e){res(new Blob(seg.chunks))}})}
+const extOf=b=>/mp4/.test(b.type)?'mp4':'webm';
+function thumbOf(c){const t=document.createElement('canvas'),k=176/Math.max(c.width,c.height);t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.7)}
+function saveVideo(blob,start,thumb){
+  const name=uniqueName(fname(start,extOf(blob)));
+  trySave(blob,name,addRecent(blob,name,thumb||' '));
+}
+async function startRec(){
+  if(!stream||!video.videoWidth){toast('Start the camera first');return}
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){toast('Video recording is not supported on this phone');return}
+  const [W,H]=vidSize(),c=document.createElement('canvas');c.width=W;c.height=H;
+  renderFrame(c.getContext('2d'),W,H);
+  const cs=c.captureStream(30);let audio=null;
+  if($('vsound').checked){try{audio=await navigator.mediaDevices.getUserMedia({audio:true});audio.getAudioTracks().forEach(t=>cs.addTrack(t))}catch(e){toast('Microphone not allowed: recording without sound')}}
+  const r=+$('vres').value;
+  rec={c,cs,audio,mime:pickMime(),bps:r>=1080?8e6:r>=720?5e6:2.5e6,t0:Date.now()};
+  try{newSegment()}catch(e){rec=null;toast('Could not start recording');return}
+  wake();view.classList.add('recording');$('rect').hidden=false;$('rect').textContent='REC 00:00';
+  rec.tick=setInterval(()=>{if(!rec)return;$('rect').textContent='REC '+fmtT((Date.now()-rec.t0)/1000);if(Date.now()-rec.segStart>=SEG_MS)cutSegment()},500);
+}
+// every 10 minutes: close the current file, save it, keep recording into a new one
+async function cutSegment(){
+  const old=rec.seg,thumb=thumbOf(rec.c);newSegment();
+  const b=await segBlob(old);saveVideo(b,old.start,thumb);
+}
+async function stopRec(review){
+  if(!rec)return;const r=rec;clearInterval(r.tick);
+  const thumb=thumbOf(r.c),b=await segBlob(r.seg);
+  if(r.audio)r.audio.getTracks().forEach(t=>t.stop());
+  r.cs.getTracks().forEach(t=>t.stop());
+  rec=null;unwake();view.classList.remove('recording');$('rect').hidden=true;
+  if(!review||!b.size){if(b.size)saveVideo(b,r.seg.start,thumb);return}
+  pendingVideo={blob:b,start:r.seg.start,thumb};
+  live=false;cancelAnimationFrame(raf);holdShot=true;
+  const vp=$('vp');vp.src=URL.createObjectURL(b);view.classList.add('vid');$('reviewNote').textContent='Save this video, or Retake';
+  shot=r.seg.start;setMode('shot');vp.play().catch(()=>{});
+}
+function closeVideoReview(){const vp=$('vp');vp.pause();vp.removeAttribute('src');vp.load();view.classList.remove('vid');$('reviewNote').textContent='Save this photo, or Retake'}
+function setModeUI(){
+  view.classList.toggle('vmode',S.mode==='video');
+  document.querySelectorAll('.mb').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===S.mode)));
+  $('shutter').setAttribute('aria-label',S.mode==='video'?'Start or stop recording':'Take photo');info();
+}
+document.querySelectorAll('.mb').forEach(b=>b.addEventListener('click',()=>{if(rec)return;S.mode=b.dataset.m;persist();setModeUI()}));
+setModeUI();
 let busy=false;
 $('shutter').addEventListener('click',async()=>{
+  if(S.mode==='video'){if(rec)stopRec(true);else startRec();return}
   const vw=video.videoWidth,vh=video.videoHeight;if(!vw||busy)return;
   busy=true;holdShot=true;$('shutter').disabled=true;shot=new Date();
   const f=$('flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')));
@@ -526,6 +603,7 @@ $('shutter').addEventListener('click',async()=>{
   setMode('shot');draw();
 });
 $('retake').addEventListener('click',()=>{
+  if(pendingVideo){pendingVideo=null;closeVideoReview();startCamera();return}
   // photo came from the phone camera app: open it again; otherwise back to the live camera
   if(src==='phone camera app'){filePending=true;$('cam').click()}else startCamera();
 });
@@ -540,7 +618,7 @@ $('rotS').addEventListener('click',()=>{
 let filePending=false,loadedFromFile=false;
 for(const id of['cam','pick'])document.querySelectorAll(`label[for=${id}]`).forEach(l=>l.addEventListener('click',()=>{filePending=true}));
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(stream){const was=live;stopCamera();view.dataset.resume=was?'1':''}}
+  if(document.hidden){if(rec)stopRec(false);if(stream){const was=live;stopCamera();view.dataset.resume=was?'1':''}}
   else if(filePending){
     // no photo came back (cancelled)? then go back to the live camera
     const resume=view.dataset.resume==='1';view.dataset.resume='';
@@ -604,11 +682,12 @@ ids.forEach(k=>$(k).addEventListener('input',()=>{persist();if(view.dataset.mode
 $('sheetClose').addEventListener('click',()=>$('sheet').classList.remove('on'));
 
 /* ---------- save ---------- */
-function addRecent(blob,name){
+function addRecent(blob,name,thumb){
   const url=URL.createObjectURL(blob);
   $('recentCard').hidden=false;
   const b=document.createElement('button');b.setAttribute('aria-label',name);
-  const i=document.createElement('img');i.src=url;i.alt='';b.append(i);
+  const i=document.createElement('img');i.src=thumb||url;i.alt='';b.append(i);
+  if(thumb){const t=document.createElement('span');t.className='vtag';t.textContent='▶';b.append(t)}
   b.addEventListener('click',()=>trySave(blob,name,url));
   $('recent').prepend(b);
   return url;
@@ -623,7 +702,7 @@ async function trySave(blob,name,url){
     }
   }
   if(!inClaude){
-    const f=new File([blob],name,{type:'image/jpeg'});
+    const f=new File([blob],name,{type:blob.type||'image/jpeg'});
     if(isIOS&&navigator.canShare&&navigator.canShare({files:[f]})){
       try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
     }
@@ -632,6 +711,7 @@ async function trySave(blob,name,url){
   $('sheetImg').src=url;$('sheet').classList.add('on');
 }
 $('save').addEventListener('click',()=>{
+  if(pendingVideo){const v=pendingVideo;pendingVideo=null;saveVideo(v.blob,v.start,v.thumb);closeVideoReview();afterSaved();startCamera();return}
   if(!img)return;draw();
   const name=uniqueName(fname());
   encodeJpeg($('cv')).then(b=>{
