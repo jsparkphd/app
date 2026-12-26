@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
 <title>ECM Specimen Camera</title>
 <meta name="claude:search" content="A mobile camera tool for lab specimen photos with a live camera view inside the page, in landscape or portrait frames that can be rotated 90 degrees and zoomed with a slider or pinch. It stamps ECM-author, date, weekday and time on one line, with a note below it, in a small translucent box in a corner of the photo. Saves JPEGs at 1080p by default, named ECML-author-date-time-note.">
 <meta name="theme-color" content="#16191c">
@@ -11,10 +11,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ECM Camera">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--ink:light-dark(#0d0f11,#eef1f3);--pan:light-dark(#ffffff,#22262a);--line:light-dark(#b9c1c8,#363b40);--mute:light-dark(#4a535b,#a3acb4);--acc:#e8251a}
+:root{--bot:max(64px,calc(env(safe-area-inset-bottom) + 16px));color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--ink:light-dark(#0d0f11,#eef1f3);--pan:light-dark(#ffffff,#22262a);--line:light-dark(#b9c1c8,#363b40);--mute:light-dark(#4a535b,#a3acb4);--acc:#e8251a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;padding:4px 0 0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;padding:calc(4px + env(safe-area-inset-top)) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 h1{font-weight:800;font-size:22px;line-height:1.1;margin:0}
 input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:0;font-weight:700;cursor:pointer;background:var(--pan);color:var(--ink)}
@@ -62,7 +62,7 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 
 <style>
 .stage{max-width:1100px;margin:0 auto;padding:0 4px}
-.view{position:relative;background:#0d0f11;border-radius:10px;overflow:hidden;height:calc(100vh - 8px);height:calc(100dvh - 8px);min-height:360px;display:flex;flex-direction:column}
+.view{position:relative;background:#0d0f11;border-radius:10px;overflow:hidden;height:calc(100vh - 8px - var(--bot));height:calc(100dvh - 8px - var(--bot));min-height:360px;display:flex;flex-direction:column}
 .frame{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:0}
 .focus{position:absolute;width:64px;height:64px;border:2px solid #ffc400;border-radius:6px;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity .5s}
 .focus.on{opacity:1;transition:none}
@@ -96,11 +96,11 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 .zoom span{min-width:44px;text-align:right}
 .panel{display:none;background:#2a3038;border-top:1px solid #444c56}
 .view[data-mode=live] .panel,.view[data-mode=shot] .panel{display:block}
-.noterow{display:flex;align-items:center;gap:8px;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
+.noterow{display:flex;align-items:center;gap:8px;padding:0 10px 10px}
 .noterow label{color:#c9d1d9;font-size:13px;font-weight:700}
-.noterow input{flex:1;min-height:44px;border-radius:10px;border:1px solid #57606a;background:#14181d;color:#fff;padding:8px 12px;font-size:16px}
-.noterow input::placeholder{color:#8b949e}
-.keep{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #57606a;background:transparent;color:#c9d1d9;font-weight:700;font-size:13px;cursor:pointer}
+.noterow textarea{flex:1;height:64px;min-height:64px;resize:none;border-radius:10px;border:1px solid #57606a;background:#14181d;color:#fff;padding:8px 12px;font:16px/1.35 inherit}
+.noterow textarea::placeholder{color:#8b949e}
+.keep{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:64px;min-width:56px;padding:0 10px;border-radius:10px;border:1px solid #57606a;background:transparent;color:#c9d1d9;font-weight:700;font-size:13px;cursor:pointer}
 .keep svg{width:16px;height:16px}
 .keep[aria-pressed=true]{background:#ffc400;border-color:#ffc400;color:#000}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
@@ -139,7 +139,7 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
       </div>
       <div class="hqrow"><span class="note">Save this photo, or Retake</span></div>
     </div>
-    <div class="noterow"><label for="qnote">Note</label><input id="qnote" placeholder="Note for this photo" autocomplete="off" enterkeyhint="done"><button class="keep" id="keepNote" aria-pressed="false" title="Keep the note after saving"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></svg>Keep</button></div>
+    <div class="noterow"><label for="qnote">Note</label><textarea id="qnote" rows="2" placeholder="Note for this photo (2 lines)" autocomplete="off"></textarea><button class="keep" id="keepNote" aria-pressed="false" title="Keep the note after saving"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></svg>Keep</button></div>
     </div>
     <div class="flash" id="flash"></div>
   </div>
@@ -213,7 +213,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.10 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.11 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -574,7 +574,7 @@ function draw(){
 const qn=$('qnote');qn.value=$('note').value;
 qn.addEventListener('input',()=>{$('note').value=qn.value;$('note').dispatchEvent(new Event('input'))});
 $('note').addEventListener('input',()=>{if(document.activeElement!==qn)qn.value=$('note').value});
-qn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();qn.blur()}});
+qn.addEventListener('keydown',e=>{if(e.key==='Enter'&&qn.value.split('\n').length>=2){e.preventDefault();qn.blur()}});
 // when the keyboard goes away, put the screen back at the very top.
 // Android often hides the keyboard (back button / swipe) without leaving the field, so watch the screen height too.
 let noteActive=false,fullH=0;
