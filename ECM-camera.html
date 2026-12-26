@@ -69,6 +69,8 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 .view canvas{display:none;max-width:100%;max-height:100%}
 .view[data-mode=live] #pv,.view[data-mode=shot] #cv{display:block}
 .view[data-mode=live] .frame{touch-action:none}
+/* photo sits right above the controls, so a notification at the top never covers it */
+.view[data-mode=live] .frame,.view[data-mode=shot] .frame{place-items:end center}
 .view[data-mode=idle] .empty{display:grid}
 .empty{display:none;justify-items:center;gap:12px;color:#d5dbe0;text-align:center;padding:24px}
 .empty svg{width:56px;height:56px}
@@ -213,7 +215,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.13 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.14 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
