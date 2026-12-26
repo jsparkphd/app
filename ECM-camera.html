@@ -73,7 +73,7 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 .empty{display:none;justify-items:center;gap:12px;color:#d5dbe0;text-align:center;padding:24px}
 .empty svg{width:56px;height:56px}
 .empty .btn{min-width:200px}
-.ctrl{display:none;padding:6px 10px calc(10px + env(safe-area-inset-bottom));gap:8px;flex-direction:column;align-items:center}
+.ctrl{display:none;padding:8px 10px 8px;gap:8px;flex-direction:column;align-items:center}
 .view[data-mode=live] .ctrl.live,.view[data-mode=shot] .ctrl.shot{display:flex}
 .row3{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
 .row3>:first-child{justify-self:start}.row3>:last-child{justify-self:end}
@@ -94,6 +94,12 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 .zb[aria-pressed=true]{background:#ffc400;border-color:#ffc400;color:#000}
 .zoom input{flex:1;accent-color:var(--acc);height:32px}
 .zoom span{min-width:44px;text-align:right}
+.panel{display:none;background:#2a3038;border-top:1px solid #444c56}
+.view[data-mode=live] .panel,.view[data-mode=shot] .panel{display:block}
+.noterow{display:flex;align-items:center;gap:8px;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
+.noterow label{color:#c9d1d9;font-size:13px;font-weight:700}
+.noterow input{flex:1;min-height:44px;border-radius:10px;border:1px solid #57606a;background:#14181d;color:#fff;padding:8px 12px;font-size:16px}
+.noterow input::placeholder{color:#8b949e}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 .flash.on{opacity:.8;transition:none}
 .meta{font-size:13px;color:var(--mute);margin:8px 2px 0}
@@ -111,6 +117,7 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
         <label for="cam" class="btn" id="phoneCam">Phone camera app (best quality)</label>
       </div>
     </div>
+    <div class="panel">
     <div class="ctrl live">
       <div class="zoom" role="group" aria-label="Zoom"><button class="zb" data-z="1" aria-pressed="true">1×</button><button class="zb" data-z="2" aria-pressed="false">2×</button><button class="zb" data-z="3" aria-pressed="false">3×</button></div>
       <div class="row3">
@@ -128,6 +135,8 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
         <button class="chip" id="rotS" aria-label="Rotate photo 90 degrees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>90°</button>
       </div>
       <div class="hqrow"><span class="note">Save this photo, or Retake</span></div>
+    </div>
+    <div class="noterow"><label for="qnote">Note</label><input id="qnote" placeholder="Note for this photo" autocomplete="off" enterkeyhint="done"></div>
     </div>
     <div class="flash" id="flash"></div>
   </div>
@@ -153,8 +162,8 @@ label.f textarea{min-height:76px;resize:vertical}
 <section class="form">
   <div class="card">
     <h2>Stamp text</h2>
-    <label class="f">Author<input id="who" placeholder="Your name" autocomplete="off"></label>
     <label class="f">Note<textarea id="note" placeholder="e.g. After annealing, fracture surface"></textarea></label>
+    <label class="f">Author<input id="who" placeholder="Your name" autocomplete="off"></label>
     <div class="name" id="fname"></div>
   </div>
 
@@ -201,7 +210,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.7 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.8 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -556,6 +565,10 @@ function draw(){
   info();
 }
 
+const qn=$('qnote');qn.value=$('note').value;
+qn.addEventListener('input',()=>{$('note').value=qn.value;$('note').dispatchEvent(new Event('input'))});
+$('note').addEventListener('input',()=>{if(document.activeElement!==qn)qn.value=$('note').value});
+qn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();qn.blur()}});
 ids.forEach(k=>$(k).addEventListener('input',()=>{persist();if(view.dataset.mode==='shot')draw();else info()}));
 $('sheetClose').addEventListener('click',()=>$('sheet').classList.remove('on'));
 
