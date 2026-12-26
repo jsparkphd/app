@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual">
 <title>ECM Specimen Camera</title>
 <meta name="claude:search" content="A mobile camera tool for lab specimen photos with a live camera view inside the page, in landscape or portrait frames that can be rotated 90 degrees and zoomed with a slider or pinch. It stamps ECM-author, date, weekday and time on one line, with a note below it, in a small translucent box in a corner of the photo. Saves JPEGs at 1080p by default, named ECML-author-date-time-note.">
 <meta name="theme-color" content="#16191c">
@@ -213,7 +213,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.9 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.9.1 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -572,11 +572,22 @@ const qn=$('qnote');qn.value=$('note').value;
 qn.addEventListener('input',()=>{$('note').value=qn.value;$('note').dispatchEvent(new Event('input'))});
 $('note').addEventListener('input',()=>{if(document.activeElement!==qn)qn.value=$('note').value});
 qn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();qn.blur()}});
-// when the keyboard goes away, put the screen back where it was
-const backToTop=()=>setTimeout(()=>{window.scrollTo({top:0,left:0,behavior:'instant'});document.scrollingElement&&(document.scrollingElement.scrollTop=0)},60);
-qn.addEventListener('blur',backToTop);
-if(window.visualViewport){let full=visualViewport.height;visualViewport.addEventListener('resize',()=>{const h=visualViewport.height;if(h>=full-40&&document.activeElement!==qn&&qn.dataset.used==='1'){qn.dataset.used='';backToTop()}if(h>full)full=h})}
-qn.addEventListener('focus',()=>{qn.dataset.used='1'});
+// when the keyboard goes away, put the screen back at the very top.
+// Android often hides the keyboard (back button / swipe) without leaving the field, so watch the screen height too.
+let noteActive=false,fullH=0;
+const vh=()=>window.visualViewport?visualViewport.height:window.innerHeight;
+function backToTop(){[0,80,250,500,900].forEach(t=>setTimeout(()=>{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0},t))}
+function keyboardGone(){
+  if(!noteActive)return;
+  if(document.activeElement===qn)qn.blur();   // blur handler does the rest
+  else{noteActive=false;backToTop()}
+}
+qn.addEventListener('focus',()=>{noteActive=true;fullH=Math.max(fullH,vh())});
+qn.addEventListener('blur',()=>{if(noteActive){noteActive=false;backToTop()}});
+function onResize(){const h=vh();if(!noteActive){fullH=h;return}if(h>=fullH*0.9)keyboardGone()}
+if(window.visualViewport)visualViewport.addEventListener('resize',onResize);
+window.addEventListener('resize',onResize);
+fullH=vh();
 // keep the note after saving? (off = clear it after each saved photo)
 const keepBtn=$('keepNote');
 try{keepBtn.setAttribute('aria-pressed',localStorage.getItem('ecmKeepNote')==='1'?'true':'false')}catch(e){}
