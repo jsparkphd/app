@@ -197,7 +197,7 @@ label.f textarea{min-height:76px;resize:vertical}
       <label class="f">Text size<select id="size"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
       <label class="f">Photo resolution<select id="res"><option value="L1600" selected>1600×1200 (default)</option><option value="720">720p (1280×720)</option><option value="1080">1080p (1920×1080)</option><option value="1440">1440p (2560×1440)</option><option value="2160">4K (3840×2160)</option><option value="0">Original size</option></select></label>
       <label class="f">Video resolution<select id="vres"><option value="540">540p (960×540)</option><option value="720" selected>720p (1280×720, default)</option><option value="1080">1080p (1920×1080)</option></select></label>
-      <label class="chk"><input type="checkbox" id="vsound">Record sound in videos</label>
+      <label class="chk"><input type="checkbox" id="vsound" checked>Record sound in videos</label>
       <label class="chk"><input type="checkbox" id="box" checked>Translucent background box</label>
     </div>
   </div>
@@ -231,7 +231,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.15 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.16 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -254,10 +254,10 @@ let holdShot=false, src='', img=null, shot=new Date(), dl=null, stream=null, liv
 const video=document.createElement('video');
 video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('muted','');
 
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}});if(s.orient)S.orient=/^p/.test(s.orient)||s.orient==='port'?'p34':'l43';if(!s.resMig&&$('res'))$('res').value='L1600';if(s.rot!=null)S.rot=s.rot|0;if(s.mode==='video')S.mode='video'}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}});if(s.orient)S.orient=/^p/.test(s.orient)||s.orient==='port'?'p34':'l43';if(!s.resMig&&$('res'))$('res').value='L1600';if(s.rot!=null)S.rot=s.rot|0;if(s.mode==='video')S.mode='video';if(!s.sndMig)$('vsound').checked=true}catch(e){}
 // every start begins with an empty note (author and settings are kept)
 $('note').value='';
-function persist(){try{const o={orient:S.orient,rot:S.rot,mode:S.mode,resMig:1};ids.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+function persist(){try{const o={orient:S.orient,rot:S.rot,mode:S.mode,resMig:1,sndMig:1};ids.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
 try{window.claude?.use?.('downloads').then(v=>{dl=v}).catch(()=>{})}catch(e){}
@@ -563,7 +563,7 @@ async function stopRec(review){
   if(r.audio)r.audio.getTracks().forEach(t=>t.stop());
   r.cs.getTracks().forEach(t=>t.stop());
   rec=null;unwake();view.classList.remove('recording');$('rect').hidden=true;
-  if(!review||!b.size){if(b.size)saveVideo(b,r.seg.start,thumb);return}
+  if(!review||!b.size){if(b.size)saveVideo(b,r.seg.start,thumb);info();return}
   pendingVideo={blob:b,start:r.seg.start,thumb};
   live=false;cancelAnimationFrame(raf);holdShot=true;
   const vp=$('vp');vp.src=URL.createObjectURL(b);view.classList.add('vid');$('reviewNote').textContent='Save this video, or Retake';
@@ -579,7 +579,7 @@ document.querySelectorAll('.mb').forEach(b=>b.addEventListener('click',()=>{if(r
 setModeUI();
 let busy=false;
 $('shutter').addEventListener('click',async()=>{
-  if(S.mode==='video'){if(rec)stopRec(true);else startRec();return}
+  if(S.mode==='video'){if(rec)stopRec(false).then(afterSaved);else startRec();return}
   const vw=video.videoWidth,vh=video.videoHeight;if(!vw||busy)return;
   busy=true;holdShot=true;$('shutter').disabled=true;shot=new Date();
   const f=$('flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')));
