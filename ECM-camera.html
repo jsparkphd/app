@@ -180,7 +180,7 @@ label.f textarea{min-height:76px;resize:vertical}
     <div class="grid">
       <label class="f">Position<select id="pos"><option value="bl">Bottom left</option><option value="br">Bottom right</option><option value="tl">Top left</option><option value="tr">Top right</option></select></label>
       <label class="f">Text size<select id="size"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
-      <label class="f">Save resolution<select id="res"><option value="720">720p (1280×720)</option><option value="1080" selected>1080p (1920×1080)</option><option value="1440">1440p (2560×1440)</option><option value="2160">4K (3840×2160)</option><option value="0">Original size</option></select></label>
+      <label class="f">Save resolution<select id="res"><option value="L1600" selected>1600×1200 (default)</option><option value="720">720p (1280×720)</option><option value="1080">1080p (1920×1080)</option><option value="1440">1440p (2560×1440)</option><option value="2160">4K (3840×2160)</option><option value="0">Original size</option></select></label>
       <label class="chk"><input type="checkbox" id="box" checked>Translucent background box</label>
     </div>
   </div>
@@ -213,7 +213,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.9.1 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.10 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -229,13 +229,15 @@ const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const pad=n=>String(n).padStart(2,'0');
 const ids=['who','note','pos','size','res','box'];
 const inClaude=!!window.claude;
-const S={orient:'land',rot:0};
+const S={orient:'l43',rot:0};
+const FR={l43:[4/3,'4:3 Wide'],l169:[16/9,'16:9 Wide'],p34:[3/4,'3:4 Tall'],p916:[9/16,'9:16 Tall']},FO=['l43','l169','p34','p916'];
+const aspect=()=>(FR[S.orient]||FR.l43)[0];
 let holdShot=false, src='', img=null, shot=new Date(), dl=null, stream=null, live=false, raf=0, Z=1, zMax=5, hwZoom=null, caps={}, fT=0;
 const video=document.createElement('video');
 video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('muted','');
 
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}});if(s.orient)S.orient=s.orient;if(s.rot!=null)S.rot=s.rot|0}catch(e){}
-function persist(){try{const o={orient:S.orient,rot:S.rot};ids.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}});if(s.orient)S.orient=FR[s.orient]?s.orient:(s.orient==='port'?'p34':'l43');if(!s.resMig&&$('res'))$('res').value='L1600';if(s.rot!=null)S.rot=s.rot|0}catch(e){}
+function persist(){try{const o={orient:S.orient,rot:S.rot,resMig:1};ids.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
 try{window.claude?.use?.('downloads').then(v=>{dl=v}).catch(()=>{})}catch(e){}
@@ -250,7 +252,7 @@ function fit(c){
   c.style.width=Math.floor(c.width*k)+'px';c.style.height=Math.floor(c.height*k)+'px';
 }
 const ro=new ResizeObserver(()=>{fit($('pv'));fit($('cv'))});ro.observe($('frame'));
-function aspectLabel(){$('aspect').textContent=S.orient==='land'?'16:9 Wide':'9:16 Tall'}
+function aspectLabel(){$('aspect').textContent=(FR[S.orient]||FR.l43)[1]}
 aspectLabel();
 
 const stampText=d=>`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} (${DAYS[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -323,7 +325,7 @@ function stamp(x,w,h,d){
 
 /* ---------- live camera ---------- */
 // frame size after rotation, cropped to the chosen 16:9 or 9:16 frame
-function geom(vw,vh,rot=S.rot,A=S.orient==='land'?16/9:9/16){
+function geom(vw,vh,rot=S.rot,A=aspect()){
   const r=rot%2,rw=r?vh:vw,rh=r?vw:vh;
   let cw=rw,ch=rw/A;if(ch>rh){ch=rh;cw=rh*A}
   return {cw,ch};
@@ -334,7 +336,7 @@ function renderSrc(x,W,H,src,sw,sh,rot,A,dz){
   x.save();x.translate(W/2,H/2);x.scale(s,s);x.rotate(rot*Math.PI/2);x.drawImage(src,-sw/2,-sh/2,sw,sh);x.restore();
 }
 function renderFrame(x,W,H){
-  renderSrc(x,W,H,video,video.videoWidth,video.videoHeight,S.rot,S.orient==='land'?16/9:9/16,digi());
+  renderSrc(x,W,H,video,video.videoWidth,video.videoHeight,S.rot,aspect(),digi());
 }
 /* ---------- full-quality still photo (camera's photo mode) ---------- */
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))])}
@@ -469,7 +471,7 @@ function noLive(){setMode('idle');toast('Live camera is not available here. Use 
 
 $('start').addEventListener('click',()=>{loadedFromFile=false;startCamera()});
 $('camBtn').addEventListener('click',()=>{if(view.dataset.mode==='live'){stopCamera();setMode(img?'shot':'idle')}else{loadedFromFile=false;startCamera()}});
-$('aspect').addEventListener('click',()=>{S.orient=S.orient==='land'?'port':'land';aspectLabel();persist();info()});
+$('aspect').addEventListener('click',()=>{S.orient=FO[(FO.indexOf(S.orient)+1)%FO.length];aspectLabel();persist();info()});
 $('rotL').addEventListener('click',()=>{S.rot=(S.rot+1)%4;persist();info()});
 
 
@@ -500,7 +502,7 @@ $('shutter').addEventListener('click',async()=>{
   const vw=video.videoWidth,vh=video.videoHeight;if(!vw||busy)return;
   busy=true;holdShot=true;$('shutter').disabled=true;shot=new Date();
   const f=$('flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')));
-  const A=S.orient==='land'?16/9:9/16,dz=digi();
+  const A=aspect(),dz=digi();
   // backup: the live frame at this moment
   const g=geom(vw,vh),c=document.createElement('canvas');c.width=Math.round(g.cw);c.height=Math.round(g.ch);renderFrame(c.getContext('2d'),c.width,c.height);
   live=false;cancelAnimationFrame(raf);
@@ -559,8 +561,9 @@ $('pick').addEventListener('change',e=>{load(e.target.files[0],false);e.target.v
 function draw(){
   if(!img){info();return}
   const c=$('cv'),x=c.getContext('2d');
-  let w=img.width,h=img.height;const r=+$('res').value;
-  const k=r?Math.min(1,r/Math.min(w,h)):Math.min(1,6000/Math.max(w,h));
+  let w=img.width,h=img.height;const rv=$('res').value,r=+rv;
+  // L1600 = long side 1600 px (1600×1200 for a 4:3 photo); numbers = short side
+  const k=rv[0]==='L'?Math.min(1,+rv.slice(1)/Math.max(w,h)):r?Math.min(1,r/Math.min(w,h)):Math.min(1,6000/Math.max(w,h));
   w=Math.round(w*k);h=Math.round(h*k);
   c.width=w;c.height=h;x.drawImage(img,0,0,w,h);
   stamp(x,w,h,shot);
