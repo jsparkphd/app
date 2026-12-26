@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ECM Specimen Camera</title>
-<meta name="claude:search" content="A mobile camera tool for lab specimen photos that stamps ECM-author, date, weekday and time on one line, with a note below it, in a small translucent box in a corner of the photo. The author is bold and everything else is plain text at the same size. Saves JPEGs at 1080p by default, named ECML-author-date-time-note.">
+<meta name="claude:search" content="A mobile camera tool for lab specimen photos with a live camera view inside the page, in landscape or portrait frames that can be rotated 90 degrees and zoomed with a slider or pinch. It stamps ECM-author, date, weekday and time on one line, with a note below it, in a small translucent box in a corner of the photo. Saves JPEGs at 1080p by default, named ECML-author-date-time-note.">
 <meta name="theme-color" content="#16191c">
 <link rel="manifest" href="ECM-camera-manifest.webmanifest">
 <link rel="apple-touch-icon" href="ECM-camera-icon-192.png">
@@ -34,35 +34,98 @@ header small{color:var(--mute);font-size:13px}
 </header>
 
 <style>
-.stage{max-width:880px;margin:0 auto;padding:0 16px}
-.view{position:relative;background:#0d0f11;border-radius:16px;overflow:hidden;min-height:46vh;display:grid;place-items:center}
-#cv{display:none;width:100%;height:auto;max-height:70vh;object-fit:contain}
-.view.has #cv{display:block}.view.has .empty{display:none}
-.empty{display:grid;justify-items:center;gap:14px;color:#d5dbe0;text-align:center;padding:32px}
-.empty svg{width:64px;height:64px}
-.empty .btn{min-width:180px}
-.meta{font-size:13px;color:var(--mute);margin:8px 2px 0}
+.setup{max-width:848px;margin:0 auto 12px;background:var(--pan);border:2px solid var(--acc);border-radius:16px;padding:16px;display:grid;gap:12px}
+.setup[hidden]{display:none}
+.setup h2{margin:0;font-size:18px}.setup h2 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
+.setup ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.setup li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start}
+.setup .ck{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--mute)}
+.setup li.ok .ck{background:#1f9d55;border-color:#1f9d55;color:#fff}
+.setup li b{display:block;font-size:15px}
+.setup li p{margin:2px 0 6px;font-size:14px;color:var(--mute)}
+.setup li.ok p{color:#1f9d55}
+.setup .btn{min-height:44px;padding:0 14px;font-size:15px}
+.setup .btn[hidden]{display:none}
+.setup .end{display:flex;justify-content:flex-end}
+.hint{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.hint.on{display:flex}
+.hint div{background:var(--pan);border-radius:16px;padding:20px;max-width:420px;display:grid;gap:12px}
+.hint p{margin:0;font-size:16px}.hint em{font-style:normal;font-weight:800;color:var(--acc)}
 </style>
-<style>
-.inst{max-width:848px;margin:0 auto 12px;background:var(--pan);border:2px solid var(--acc);border-radius:16px;padding:16px;display:grid;gap:10px}
-.inst[hidden]{display:none}
-.inst b{font-size:17px}.inst p{margin:0;font-size:15px}
-.inst .row{display:flex;gap:8px;flex-wrap:wrap}
-</style>
-<div style="padding:0 16px"><div class="inst" id="inst" hidden>
-  <b>Install ECML Camera</b>
-  <p id="instMsg"></p>
-  <div class="row"><button class="btn pri" id="instBtn" hidden>Install app</button><button class="btn" id="instClose" style="border:1px solid var(--line)">Close</button></div>
+<div style="padding:0 16px"><section class="setup" id="setup" hidden aria-label="Setup">
+  <h2>Set up ECML Camera<small>once, about 1 minute</small></h2>
+  <ol>
+    <li id="s1"><span class="ck">1</span><div><b>Install on your home screen</b><p id="s1m"></p><button class="btn pri" id="s1b" hidden>Install app</button></div></li>
+    <li id="s2"><span class="ck">2</span><div><b>Allow the camera</b><p id="s2m"></p><button class="btn pri" id="s2b" hidden>Allow camera</button></div></li>
+    <li id="s3"><span class="ck">3</span><div><b>Ready without internet</b><p id="s3m"></p></div></li>
+  </ol>
+  <div class="end"><button class="btn" id="setupClose" style="border:1px solid var(--line)">Close</button></div>
+</section></div>
+<div class="hint" id="hint" role="dialog" aria-modal="true"><div>
+  <p>Your phone will now ask for camera access.</p>
+  <p>Please choose <em>“Allow while visiting the site”</em> (or <em>“While using the app”</em>), not “Only this time”. Then it will not ask again.</p>
+  <button class="btn pri" id="hintOk">Continue</button>
 </div></div>
 
+<style>
+.stage{max-width:880px;margin:0 auto;padding:0 16px}
+.view{position:relative;background:#0d0f11;border-radius:16px;overflow:hidden;height:min(74vh,760px);min-height:380px;display:flex;flex-direction:column}
+.frame{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:8px}
+.focus{position:absolute;width:64px;height:64px;border:2px solid #ffc400;border-radius:6px;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity .5s}
+.focus.on{opacity:1;transition:none}
+.view canvas{display:none;max-width:100%;max-height:100%}
+.view[data-mode=live] #pv,.view[data-mode=shot] #cv{display:block}
+.view[data-mode=live] .frame{touch-action:none}
+.view[data-mode=idle] .empty{display:grid}
+.empty{display:none;justify-items:center;gap:12px;color:#d5dbe0;text-align:center;padding:24px}
+.empty svg{width:56px;height:56px}
+.empty .btn{min-width:200px}
+.ctrl{display:none;padding:6px 12px 14px;gap:10px;flex-direction:column;align-items:center}
+.view[data-mode=live] .ctrl.live,.view[data-mode=shot] .ctrl.shot{display:flex}
+.row3{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.row3>:first-child{justify-self:start}.row3>:last-child{justify-self:end}
+.chip{white-space:nowrap;min-height:44px;min-width:44px;padding:0 12px;border-radius:22px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.chip svg{width:20px;height:20px}
+.shutter{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:var(--acc);cursor:pointer;box-shadow:0 0 0 3px rgba(255,255,255,.15)}
+.shutter:active{transform:scale(.92)}
+.chip.hq{min-height:36px;font-size:13px;font-weight:600;opacity:.85}
+.zoom{width:min(100%,460px);display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:14px}
+.zoom input{flex:1;accent-color:var(--acc);height:32px}
+.zoom span{min-width:44px;text-align:right}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+.flash.on{opacity:.8;transition:none}
+.meta{font-size:13px;color:var(--mute);margin:8px 2px 0}
+</style>
 <section class="stage">
-  <div class="view" id="view">
-    <canvas id="cv" aria-label="Preview of the stamped photo"></canvas>
-    <div class="empty">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>
-      <label for="cam" class="btn pri">Take a photo</label>
-      <label for="pick" class="btn">Choose from gallery</label>
+  <div class="view" id="view" data-mode="idle">
+    <div class="frame" id="frame">
+      <canvas id="pv" aria-label="Live camera view"></canvas>
+      <div class="focus" id="focus"></div>
+      <canvas id="cv" aria-label="Preview of the stamped photo"></canvas>
+      <div class="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>
+        <button class="btn pri" id="start">Start camera</button>
+        <label for="pick" class="btn">Choose from gallery</label>
+        <label for="cam" class="btn" id="phoneCam">Phone camera app (best quality)</label>
+      </div>
     </div>
+    <div class="ctrl live">
+      <div class="zoom"><label for="zoom">Zoom</label><input type="range" id="zoom" min="1" max="5" step="0.1" value="1"><span id="zlab">1.0×</span></div>
+      <div class="row3">
+        <button class="chip" id="aspect" aria-label="Switch landscape or portrait frame"></button>
+        <button class="shutter" id="shutter" aria-label="Take photo"></button>
+        <button class="chip" id="rotL" aria-label="Rotate 90 degrees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>90°</button>
+      </div>
+      <label for="cam" class="chip hq">Best quality: phone camera app</label>
+    </div>
+    <div class="ctrl shot">
+      <div class="row3">
+        <button class="chip" id="retake">‹ Retake</button>
+        <span></span>
+        <button class="chip" id="rotS" aria-label="Rotate photo 90 degrees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>90°</button>
+      </div>
+    </div>
+    <div class="flash" id="flash"></div>
   </div>
   <p class="meta" id="meta"></p>
   <input type="file" id="cam" accept="image/*" capture="environment" hidden>
@@ -110,11 +173,11 @@ label.f textarea{min-height:76px;resize:vertical}
 .recent{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
 .recent button{flex:none;scroll-snap-align:start;border:0;padding:0;border-radius:8px;overflow:hidden;width:88px;height:88px;cursor:pointer;background:#000}
 .recent img{width:100%;height:100%;object-fit:cover;display:block}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--pan);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--pan);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:5}
 .bar .in{max-width:880px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
 .bar .btn{width:100%;padding:0 8px;border:1px solid var(--line)}
 .bar .btn.pri{border-color:var(--acc)}
-.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#0d0f11;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#0d0f11;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:6}
 .toast.on{opacity:1}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;z-index:9}
 .sheet.on{display:flex}
@@ -123,7 +186,7 @@ label.f textarea{min-height:76px;resize:vertical}
 </style>
 <nav class="bar">
   <div class="in">
-    <label for="cam" class="btn">Camera</label>
+    <button class="btn" id="camBtn">Camera</button>
     <label for="pick" class="btn">Gallery</label>
     <button class="btn pri" id="save" disabled>Save photo</button>
   </div>
@@ -143,13 +206,29 @@ const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const pad=n=>String(n).padStart(2,'0');
 const ids=['who','note','pos','size','res','box'];
 const inClaude=!!window.claude;
-let img=null, shot=new Date(), dl=null;
+const S={orient:'land',rot:0};
+let src='', img=null, shot=new Date(), dl=null, stream=null, live=false, raf=0, Z=1, zMax=5, hwZoom=null, caps={}, fT=0;
+const video=document.createElement('video');
+video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('muted','');
 
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}})}catch(e){}
-function persist(){try{const o={};ids.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}});if(s.orient)S.orient=s.orient;if(s.rot!=null)S.rot=s.rot|0}catch(e){}
+function persist(){try{const o={orient:S.orient,rot:S.rot};ids.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
 try{window.claude?.use?.('downloads').then(v=>{dl=v}).catch(()=>{})}catch(e){}
+
+const view=$('view');
+function setMode(m){view.dataset.mode=m;requestAnimationFrame(()=>{fit($('pv'));fit($('cv'))});$('save').disabled=m!=='shot';$('camBtn').textContent=m==='live'?'Stop':'Camera';info()}
+// fit a canvas fully inside the black area, whatever its shape
+function fit(c){
+  if(!c.width||!c.height)return;
+  const fr=$('frame'),cs=getComputedStyle(fr),fw=fr.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),fh=fr.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const k=Math.min(fw/c.width,fh/c.height);
+  c.style.width=Math.floor(c.width*k)+'px';c.style.height=Math.floor(c.height*k)+'px';
+}
+const ro=new ResizeObserver(()=>{fit($('pv'));fit($('cv'))});ro.observe($('frame'));
+function aspectLabel(){$('aspect').textContent=S.orient==='land'?'16:9 Landscape':'9:16 Portrait'}
+aspectLabel();
 
 const stampText=d=>`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} (${DAYS[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 function fname(){
@@ -168,20 +247,13 @@ function uniqueName(name){
 }
 function info(){
   $('fname').textContent='File name: '+fname();
-  if(img)$('meta').textContent=`Taken ${stampText(shot)} · Saved size ${$('cv').width}×${$('cv').height}`;
+  const m=view.dataset.mode;
+  if(m==='shot'&&img)$('meta').textContent=`Taken ${stampText(shot)} · Saved size ${$('cv').width}×${$('cv').height} · from ${src} (${img.width}×${img.height})`;
+  else if(m==='live'&&video.videoWidth){const g=geom(video.videoWidth,video.videoHeight);$('meta').textContent=`Live · ${S.orient==='land'?'Landscape':'Portrait'} · rotation ${S.rot*90}° · photo ${Math.round(g.cw)}×${Math.round(g.ch)} · tap the view to focus`}
+  else $('meta').textContent='';
 }
 
-async function load(file,fromCam){
-  if(!file)return;
-  try{img=await createImageBitmap(file,{imageOrientation:'from-image'})}
-  catch(e){img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
-  shot=fromCam?new Date():new Date(file.lastModified||Date.now());
-  $('view').classList.add('has');$('save').disabled=false;
-  draw();
-}
-$('cam').addEventListener('change',e=>{load(e.target.files[0],true);e.target.value=''});
-$('pick').addEventListener('change',e=>{load(e.target.files[0],false);e.target.value=''});
-
+/* ---------- stamp ---------- */
 function wrap(x,text,max){
   const out=[];
   for(const para of text.split('\n')){
@@ -197,47 +269,237 @@ function wrap(x,text,max){
   }
   return out;
 }
+function stamp(x,w,h,d){
+  let fs=Math.min(w,h)/({s:28,m:18,l:13}[$('size').value]||18);
+  const F='system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+  const nm=$('who').value.trim(),who=nm?'ECM-'+nm:'ECM',rest=stampText(d);
+  // first line (author + date + time) must never be cut off: shrink the text until it fits
+  const lineW=f=>{x.font=`700 ${f}px ${F}`;const a=x.measureText(who+'  ').width;x.font=`400 ${f}px ${F}`;return a+x.measureText(rest).width};
+  const room=w*0.96;
+  for(let i=0;i<3;i++){const need=lineW(fs)+fs;if(need<=room)break;fs*=room/need}
+  const B=`700 ${fs}px ${F}`,N=`400 ${fs}px ${F}`;
+  const lh=fs*1.35,pd=fs*0.5,maxW=w*0.96-pd*2;
+  x.font=B;const ww=x.measureText(who+'  ').width;
+  x.font=N;const rw=x.measureText(rest).width;
+  const memo=wrap(x,$('note').value.trim(),maxW);
+  let bodyW=ww+rw;memo.forEach(t=>{bodyW=Math.max(bodyW,x.measureText(t).width)});
+  const bw=Math.min(bodyW,maxW)+pd*2, bh=pd*2+lh*(1+memo.length);
+  const m=Math.min(Math.min(w,h)*0.02,(w-bw)/2),p=$('pos').value;
+  const bx=p[1]==='l'?m:w-m-bw, by=p[0]==='t'?m:h-m-bh;
+  if($('box').checked){
+    x.fillStyle='rgba(0,0,0,.42)';x.beginPath();
+    x.roundRect?x.roundRect(bx,by,bw,bh,fs*0.3):x.rect(bx,by,bw,bh);x.fill();
+  }
+  x.save();x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=fs*0.2;x.textBaseline='middle';x.fillStyle='#fff';
+  let cy=by+pd+lh/2;
+  x.font=B;x.fillText(who,bx+pd,cy);
+  x.font=N;x.fillText(rest,bx+pd+ww,cy);
+  memo.forEach(t=>{cy+=lh;x.fillText(t,bx+pd,cy)});
+  x.restore();
+}
+
+/* ---------- live camera ---------- */
+// frame size after rotation, cropped to the chosen 16:9 or 9:16 frame
+function geom(vw,vh,rot=S.rot,A=S.orient==='land'?16/9:9/16){
+  const r=rot%2,rw=r?vh:vw,rh=r?vw:vh;
+  let cw=rw,ch=rw/A;if(ch>rh){ch=rh;cw=rh*A}
+  return {cw,ch};
+}
+// draw a source (video or photo) rotated, centre-cropped to the frame, zoomed
+function renderSrc(x,W,H,src,sw,sh,rot,A,dz){
+  const g=geom(sw,sh,rot,A),s=W/g.cw*dz;
+  x.save();x.translate(W/2,H/2);x.scale(s,s);x.rotate(rot*Math.PI/2);x.drawImage(src,-sw/2,-sh/2,sw,sh);x.restore();
+}
+function renderFrame(x,W,H){
+  renderSrc(x,W,H,video,video.videoWidth,video.videoHeight,S.rot,S.orient==='land'?16/9:9/16,hwZoom?1:Z);
+}
+/* ---------- full-quality still photo (camera's photo mode) ---------- */
+function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))])}
+async function takeStill(){
+  const t=track();if(!t||!('ImageCapture' in window))return null;
+  try{
+    const ic=new ImageCapture(t);let opts={};
+    try{const pc=await withTimeout(ic.getPhotoCapabilities(),2000);if(pc.imageWidth&&pc.imageWidth.max)opts={imageWidth:pc.imageWidth.max,imageHeight:pc.imageHeight.max}}catch(e){}
+    const blob=await withTimeout(ic.takePhoto(opts),6000);
+    return await createImageBitmap(blob,{imageOrientation:'from-image'});
+  }catch(e){return null}
+}
+// the photo may come out turned relative to the live view: find which way by comparing them
+function lumaOf(draw,w,h){
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});draw(x);
+  const d=x.getImageData(0,0,w,h).data,o=new Float32Array(w*h);let m=0;
+  for(let i=0;i<w*h;i++){o[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;m+=o[i]}
+  m/=w*h;let v=0;for(let i=0;i<o.length;i++){o[i]-=m;v+=o[i]*o[i]}v=Math.sqrt(v)||1;for(let i=0;i<o.length;i++)o[i]/=v;
+  return o;
+}
+function matchRotation(bmp){
+  const vw=video.videoWidth,vh=video.videoHeight;if(!vw)return 0;
+  const A=vw/vh,w=48,h=Math.max(8,Math.round(48/A));
+  const ref=lumaOf(x=>renderSrc(x,w,h,video,vw,vh,0,A,1),w,h);
+  // with optical zoom, check whether the photo already carries the zoom or still needs cropping
+  const scales=hwZoom&&Z>1.05?[1,Z]:[1];
+  let best={k:0,z:1},bs=-2;
+  for(let k=0;k<4;k++){
+    const r=bmp.width>bmp.height!==vw>vh;if((k%2===1)!==r)continue;
+    for(const z of scales){
+      const t=lumaOf(x=>renderSrc(x,w,h,bmp,bmp.width,bmp.height,k,A,z),w,h);
+      let sc=0;for(let i=0;i<t.length;i++)sc+=t[i]*ref[i];
+      if(sc>bs){bs=sc;best={k,z}}
+    }
+  }
+  return best;
+}
+function loop(){
+  if(!live)return;
+  const vw=video.videoWidth,vh=video.videoHeight;
+  if(vw){
+    const g=geom(vw,vh),k=Math.min(1,1280/Math.max(g.cw,g.ch));
+    const W=Math.round(g.cw*k),H=Math.round(g.ch*k),pv=$('pv');
+    if(pv.width!==W||pv.height!==H){pv.width=W;pv.height=H;fit(pv);info()}
+    const x=pv.getContext('2d');renderFrame(x,W,H);stamp(x,W,H,new Date());
+  }
+  raf=requestAnimationFrame(loop);
+}
+function wantSize(){const r=+$('res').value;return r===0||r>=2160?[3840,2160]:r>=1440?[2560,1440]:[1920,1080]}
+async function camState(){try{return (await navigator.permissions.query({name:'camera'})).state}catch(e){return 'unknown'}}
+function askHint(){return new Promise(res=>{const h=$('hint');h.classList.add('on');$('hintOk').onclick=()=>{h.classList.remove('on');res()}})}
+async function startCamera(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){noLive();return}
+  try{
+    if(!stream&&!inClaude&&(await camState())==='prompt')await askHint();
+    if(!stream){
+      const [w,h]=wantSize();
+      stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:w},height:{ideal:h}}});
+      video.srcObject=stream;
+    }
+    await video.play();
+    setupZoom();
+    checkSetup();
+    live=true;setMode('live');cancelAnimationFrame(raf);loop();
+  }catch(e){stopCamera();noLive()}
+}
+function setupZoom(){
+  const t=stream&&stream.getVideoTracks()[0],cap=(t&&t.getCapabilities)?t.getCapabilities():{};
+  caps=cap;applyFocus();
+  if(cap.zoom&&cap.zoom.max>Math.max(1,cap.zoom.min)){hwZoom=cap.zoom;zMax=Math.min(cap.zoom.max,10)}else{hwZoom=null;zMax=2}
+  $('zoom').max=zMax;setZoom(1);
+}
+function setZoom(v){
+  Z=Math.max(1,Math.min(zMax,+v||1));$('zoom').value=Z;$('zlab').textContent=Z.toFixed(1)+'×';
+  if(hwZoom&&stream){
+    const t=stream.getVideoTracks()[0],hv=Math.max(hwZoom.min,Math.min(hwZoom.max,Z));
+    t.applyConstraints({advanced:[{zoom:hv}]}).catch(()=>{hwZoom=null});
+  }
+  if(stream)zoomChanged();
+}
+$('zoom').addEventListener('input',e=>setZoom(e.target.value));
+/* ---------- autofocus ---------- */
+const track=()=>stream&&stream.getVideoTracks()[0];
+const fm=m=>Array.isArray(caps.focusMode)&&caps.focusMode.includes(m);
+function applyFocus(extra){
+  const t=track();if(!t)return Promise.resolve();
+  const adv=Object.assign(fm('continuous')?{focusMode:'continuous'}:{},extra||{});
+  if(!Object.keys(adv).length)return Promise.resolve();
+  return t.applyConstraints({advanced:[adv]}).catch(()=>{});
+}
+// focus again once zooming stops (some phones lose focus after zoom)
+function refocus(point){
+  const extra=point?{pointsOfInterest:[point]}:{};
+  if(fm('single-shot')){applyFocus(Object.assign({focusMode:'single-shot'},extra)).then(()=>setTimeout(()=>applyFocus(extra),1200))}
+  else applyFocus(extra);
+}
+function zoomChanged(){clearTimeout(fT);fT=setTimeout(()=>refocus(),350)}
+// tap on the live view = focus there
+function tapFocus(cx,cy){
+  const pv=$('pv'),r=pv.getBoundingClientRect(),vw=video.videoWidth,vh=video.videoHeight;
+  if(!vw||cx<r.left||cx>r.right||cy<r.top||cy>r.bottom)return;
+  const W=pv.width,H=pv.height,g=geom(vw,vh),sc=W/g.cw*(hwZoom?1:Z),th=S.rot*Math.PI/2;
+  const px=((cx-r.left)/r.width-.5)*W/sc,py=((cy-r.top)/r.height-.5)*H/sc;
+  const rx=px*Math.cos(th)+py*Math.sin(th),ry=-px*Math.sin(th)+py*Math.cos(th);
+  const pt={x:Math.min(1,Math.max(0,(rx+vw/2)/vw)),y:Math.min(1,Math.max(0,(ry+vh/2)/vh))};
+  const f=$('focus'),fr=$('frame').getBoundingClientRect();
+  f.style.left=(cx-fr.left)+'px';f.style.top=(cy-fr.top)+'px';f.classList.add('on');
+  clearTimeout(f.t);f.t=setTimeout(()=>f.classList.remove('on'),900);
+  refocus(pt);
+}
+// pinch to zoom on the live view
+const pts=new Map();let pinch0=0,z0=1,tap=null;
+const dist=()=>{const [a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+$('frame').addEventListener('pointerdown',e=>{if(view.dataset.mode!=='live'||e.target.closest('button,input,label'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});tap=pts.size===1?{x:e.clientX,y:e.clientY,t:Date.now()}:null;if(pts.size===2){pinch0=dist();z0=Z}});
+$('frame').addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2&&pinch0)setZoom(z0*dist()/pinch0)});
+for(const ev of['pointerup','pointercancel','pointerleave'])$('frame').addEventListener(ev,e=>{
+  if(ev==='pointerup'&&tap&&pts.size===1&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<12&&Date.now()-tap.t<600)tapFocus(e.clientX,e.clientY);
+  if(ev!=='pointerleave'||pts.has(e.pointerId))tap=null;
+  pts.delete(e.pointerId);if(pts.size<2)pinch0=0});
+function stopCamera(){live=false;cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null}
+function noLive(){setMode('idle');toast('Live camera is not available here. Use the phone camera app or the gallery.')}
+
+$('start').addEventListener('click',startCamera);
+$('camBtn').addEventListener('click',()=>{if(view.dataset.mode==='live'){stopCamera();setMode(img?'shot':'idle')}else startCamera()});
+$('aspect').addEventListener('click',()=>{S.orient=S.orient==='land'?'port':'land';aspectLabel();persist();info()});
+$('rotL').addEventListener('click',()=>{S.rot=(S.rot+1)%4;persist();info()});
+$('res').addEventListener('change',()=>{if(live){stopCamera();startCamera()}});
+
+let busy=false;
+$('shutter').addEventListener('click',async()=>{
+  const vw=video.videoWidth,vh=video.videoHeight;if(!vw||busy)return;
+  busy=true;$('shutter').disabled=true;shot=new Date();
+  const f=$('flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')));
+  const A=S.orient==='land'?16/9:9/16,dz=hwZoom?1:Z;
+  // backup: the live frame at this moment
+  const g=geom(vw,vh),c=document.createElement('canvas');c.width=Math.round(g.cw);c.height=Math.round(g.ch);renderFrame(c.getContext('2d'),c.width,c.height);
+  live=false;cancelAnimationFrame(raf);
+  $('meta').textContent='Taking photo…';
+  let out=c;src='video frame';
+  const bmp=await takeStill();
+  if(bmp&&bmp.width*bmp.height>vw*vh){
+    const m=matchRotation(bmp),rot=(m.k+S.rot)%4,pz=hwZoom?m.z:dz,gp=geom(bmp.width,bmp.height,rot,A);
+    const p=document.createElement('canvas');p.width=Math.round(gp.cw/pz);p.height=Math.round(gp.ch/pz);
+    renderSrc(p.getContext('2d'),p.width,p.height,bmp,bmp.width,bmp.height,rot,A,pz);
+    out=p;src='photo mode';
+  }
+  img=out;busy=false;$('shutter').disabled=false;
+  setMode('shot');draw();
+});
+$('retake').addEventListener('click',startCamera);
+$('rotS').addEventListener('click',()=>{
+  if(!img)return;
+  const c=document.createElement('canvas');c.width=img.height;c.height=img.width;
+  const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);x.drawImage(img,-img.width/2,-img.height/2);
+  img=c;draw();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(stream){const was=live;stopCamera();view.dataset.resume=was?'1':''}}
+  else if(view.dataset.resume==='1'){view.dataset.resume='';startCamera()}
+});
+
+/* ---------- photo from file ---------- */
+async function load(file,fromCam){
+  if(!file)return;
+  try{img=await createImageBitmap(file,{imageOrientation:'from-image'})}
+  catch(e){img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
+  shot=fromCam?new Date():new Date(file.lastModified||Date.now());src=fromCam?'phone camera app':'gallery';
+  stopCamera();setMode('shot');draw();
+}
+$('cam').addEventListener('change',e=>{load(e.target.files[0],true);e.target.value=''});
+$('pick').addEventListener('change',e=>{load(e.target.files[0],false);e.target.value=''});
 
 function draw(){
-  info();
-  if(!img)return;
+  if(!img){info();return}
   const c=$('cv'),x=c.getContext('2d');
   let w=img.width,h=img.height;const r=+$('res').value;
   const k=r?Math.min(1,r/Math.min(w,h)):Math.min(1,6000/Math.max(w,h));
   w=Math.round(w*k);h=Math.round(h*k);
   c.width=w;c.height=h;x.drawImage(img,0,0,w,h);
-
-  const fs=Math.min(w,h)/({s:28,m:18,l:13}[$('size').value]||18);
-  const F='system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
-  const B=`700 ${fs}px ${F}`,N=`400 ${fs}px ${F}`;
-  const lh=fs*1.35,pd=fs*0.5,maxW=w*0.94-pd*2;
-
-  const nm=$('who').value.trim(),who=nm?'ECM-'+nm:'ECM',rest=stampText(shot);
-  x.font=B;const ww=who?x.measureText(who+'  ').width:0;
-  x.font=N;const rw=x.measureText(rest).width;
-  const memo=wrap(x,$('note').value.trim(),maxW);
-  let bodyW=ww+rw;memo.forEach(t=>{bodyW=Math.max(bodyW,x.measureText(t).width)});
-
-  const bw=Math.min(bodyW,maxW)+pd*2, bh=pd*2+lh*(1+memo.length);
-  const m=Math.min(w,h)*0.02,p=$('pos').value;
-  const bx=p[1]==='l'?m:w-m-bw, by=p[0]==='t'?m:h-m-bh;
-
-  if($('box').checked){
-    x.fillStyle='rgba(0,0,0,.42)';x.beginPath();
-    x.roundRect?x.roundRect(bx,by,bw,bh,fs*0.3):x.rect(bx,by,bw,bh);x.fill();
-  }
-  x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=fs*0.2;x.textBaseline='middle';x.fillStyle='#fff';
-  let cy=by+pd+lh/2;
-  if(who){x.font=B;x.fillText(who,bx+pd,cy)}
-  x.font=N;x.fillText(rest,bx+pd+ww,cy);
-  memo.forEach(t=>{cy+=lh;x.fillText(t,bx+pd,cy)});
-  x.shadowBlur=0;
+  stamp(x,w,h,shot);
+  fit(c);
   info();
 }
 
-ids.forEach(k=>$(k).addEventListener('input',()=>{persist();draw()}));
+ids.forEach(k=>$(k).addEventListener('input',()=>{persist();if(view.dataset.mode==='shot')draw();else info()}));
 $('sheetClose').addEventListener('click',()=>$('sheet').classList.remove('on'));
 
+/* ---------- save ---------- */
 function addRecent(blob,name){
   const url=URL.createObjectURL(blob);
   $('recentCard').hidden=false;
@@ -247,11 +509,10 @@ function addRecent(blob,name){
   $('recent').prepend(b);
   return url;
 }
-
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 async function trySave(blob,name,url){
   if(dl){
-    try{await dl.save({filename:name,data:blob});toast('Saved');return}
+    try{await dl.save({filename:name,data:blob});return}
     catch(e){
       if(e&&e.code==='declined'){toast('Save cancelled');return}
       if(e&&e.code==='rate_limited'){toast('Please try again in a moment');return}
@@ -262,43 +523,68 @@ async function trySave(blob,name,url){
     if(isIOS&&navigator.canShare&&navigator.canShare({files:[f]})){
       try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
     }
-    const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
-    toast('Saved to Downloads');return;
+    const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();return;
   }
   $('sheetImg').src=url;$('sheet').classList.add('on');
 }
-
 $('save').addEventListener('click',()=>{
   if(!img)return;draw();
   const name=uniqueName(fname());
   $('cv').toBlob(b=>{
     if(!b){toast('Could not create the image');return}
     trySave(b,name,addRecent(b,name));
-  },'image/jpeg',0.92);
+  },'image/jpeg',0.95);
 });
 
-// install menu
+/* ---------- setup checklist ---------- */
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-let deferred=null;
-function showInstall(){
-  if(inClaude)return;
-  const box=$('inst'),msg=$('instMsg');
-  if(standalone){msg.textContent='ECML Camera is already installed. You are using the app now.';$('instBtn').hidden=true}
-  else if(deferred){msg.textContent='Tap “Install app” to add ECML Camera to your home screen. After that it works without internet.';$('instBtn').hidden=false}
-  else if(isIOS){msg.textContent='In Safari, tap the Share button (square with an arrow), then “Add to Home Screen”. After that it works without internet.'}
-  else{msg.textContent='Open the browser menu (⋮) and tap “Install app” or “Add to Home screen”. After that it works without internet.'}
-  box.hidden=false;
+let deferred=null,setupTimer=0;
+function mark(id,ok,msg){$(id).classList.toggle('ok',ok);$(id+'m').textContent=msg;$(id).querySelector('.ck').textContent=ok?'✓':id.slice(1)}
+async function offlineReady(){
+  if(!('serviceWorker' in navigator)||!window.caches)return false;
+  try{const r=await navigator.serviceWorker.getRegistration('./ECM-camera');if(!r||!r.active)return false;return !!(await caches.match('ECM-camera.html',{ignoreSearch:true})||await caches.match('./ECM-camera.html',{ignoreSearch:true}))}catch(e){return false}
 }
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!$('inst').hidden||location.hash==='#install')showInstall()});
-addEventListener('appinstalled',()=>{deferred=null;$('inst').hidden=true;toast('ECML Camera installed')});
-$('instBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('instBtn').hidden=true});
-$('instClose').addEventListener('click',()=>{$('inst').hidden=true;if(location.hash)history.replaceState(null,'',location.pathname)});
-if(location.hash==='#install')showInstall();
+async function checkSetup(force){
+  if(inClaude)return;
+  // 1 install
+  let ok1=standalone;
+  $('s1b').hidden=true;
+  if(ok1)mark('s1',true,'Installed.');
+  else if(deferred){mark('s1',false,'Tap the button below.');$('s1b').hidden=false}
+  else if(isIOS)mark('s1',false,'In Safari: tap Share (square with arrow) → “Add to Home Screen”.');
+  else mark('s1',false,'Browser menu ⋮ → “Install app” or “Add to Home screen”.');
+  // 2 camera
+  const st=await camState();$('s2b').hidden=true;
+  const ok2=st==='granted'||!!stream;
+  if(ok2)mark('s2',true,'Camera allowed.');
+  else if(st==='denied')mark('s2',false,'Camera is blocked. Chrome ⋮ → Settings → Site settings → Camera → allow this site.');
+  else{mark('s2',false,'Tap the button and choose “Allow while visiting the site”.');$('s2b').hidden=false}
+  // 3 offline
+  const ok3=await offlineReady();
+  mark('s3',ok3,ok3?'Works without internet.':navigator.onLine?'Preparing… keep this page open for a few seconds.':'Connect to the internet once to finish.');
+  const all=ok1&&ok2&&ok3;
+  if(all){try{localStorage.setItem('ecmSetupDone','1')}catch(e){}}
+  let dismissed=false;try{dismissed=sessionStorage.getItem('ecmSetupHide')==='1'}catch(e){}
+  const done=(()=>{try{return localStorage.getItem('ecmSetupDone')==='1'}catch(e){return false}})();
+  if(force||(!all&&!dismissed&&!(done&&standalone)))$('setup').hidden=false;
+  if(all&&!$('setup').hidden&&!force)setTimeout(()=>{$('setup').hidden=true},1500);
+  clearTimeout(setupTimer);if(!ok3&&navigator.onLine)setupTimer=setTimeout(()=>checkSetup(),2500);
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;checkSetup()});
+addEventListener('appinstalled',()=>{deferred=null;checkSetup()});
+$('s1b').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;checkSetup()});
+$('s2b').addEventListener('click',()=>startCamera());
+$('setupClose').addEventListener('click',()=>{$('setup').hidden=true;try{sessionStorage.setItem('ecmSetupHide','1')}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname)});
 
+// camera already allowed: open it right away
+if(!inClaude&&navigator.permissions&&navigator.permissions.query){
+  navigator.permissions.query({name:'camera'}).then(r=>{if(r.state==='granted'&&view.dataset.mode==='idle')startCamera()}).catch(()=>{});
+}
 info();
 if(!inClaude&&'serviceWorker' in navigator&&location.protocol!=='file:'){
   navigator.serviceWorker.register('ECM-camera-sw.js',{scope:'./ECM-camera'}).catch(()=>{});
 }
+checkSetup(location.hash==='#install');
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

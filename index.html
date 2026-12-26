@@ -78,10 +78,31 @@
         .btn.cam:hover {
             background-color: #c41d13;
         }
+        .pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .btn.line {
+            background-color: #ffffff;
+            color: #e8251a;
+            border: 2px solid #e8251a;
+            padding: 12px 16px;
+        }
+        .btn.line:hover {
+            background-color: #fff1f0;
+        }
         .tip {
             margin: 12px 0 0;
             font-size: 0.8rem;
             color: #868e96;
+        }
+        .qr {
+            display: none;
+            margin-top: 18px;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .qr { display: block; }
         }
         .footer {
             margin-top: 28px;
@@ -101,7 +122,7 @@
             </a>
         </div>
 
-         <div class="app">
+        <div class="app">
             <h2>ECML Specimen Camera</h2>
             <p>Stamp the author, date, time and a note on specimen photos.</p>
             <div class="pair">
@@ -109,6 +130,10 @@
                 <a href="ECM-camera.html" class="btn cam">Open camera</a>
             </div>
             <p class="tip">Install once while online. The installed app works without internet.</p>
+            <div class="qr">
+                <img src="ECM-camera-qr.png" alt="QR code: install ECML Specimen Camera" width="160" height="160">
+                <p class="tip">On a computer? Scan this with your phone to install.</p>
+            </div>
         </div>
 
         <div class="footer">
