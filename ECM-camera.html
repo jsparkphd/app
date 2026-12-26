@@ -100,6 +100,9 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 .noterow label{color:#c9d1d9;font-size:13px;font-weight:700}
 .noterow input{flex:1;min-height:44px;border-radius:10px;border:1px solid #57606a;background:#14181d;color:#fff;padding:8px 12px;font-size:16px}
 .noterow input::placeholder{color:#8b949e}
+.keep{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #57606a;background:transparent;color:#c9d1d9;font-weight:700;font-size:13px;cursor:pointer}
+.keep svg{width:16px;height:16px}
+.keep[aria-pressed=true]{background:#ffc400;border-color:#ffc400;color:#000}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 .flash.on{opacity:.8;transition:none}
 .meta{font-size:13px;color:var(--mute);margin:8px 2px 0}
@@ -136,7 +139,7 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
       </div>
       <div class="hqrow"><span class="note">Save this photo, or Retake</span></div>
     </div>
-    <div class="noterow"><label for="qnote">Note</label><input id="qnote" placeholder="Note for this photo" autocomplete="off" enterkeyhint="done"></div>
+    <div class="noterow"><label for="qnote">Note</label><input id="qnote" placeholder="Note for this photo" autocomplete="off" enterkeyhint="done"><button class="keep" id="keepNote" aria-pressed="false" title="Keep the note after saving"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></svg>Keep</button></div>
     </div>
     <div class="flash" id="flash"></div>
   </div>
@@ -210,7 +213,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.8 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.9 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -569,6 +572,16 @@ const qn=$('qnote');qn.value=$('note').value;
 qn.addEventListener('input',()=>{$('note').value=qn.value;$('note').dispatchEvent(new Event('input'))});
 $('note').addEventListener('input',()=>{if(document.activeElement!==qn)qn.value=$('note').value});
 qn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();qn.blur()}});
+// when the keyboard goes away, put the screen back where it was
+const backToTop=()=>setTimeout(()=>{window.scrollTo({top:0,left:0,behavior:'instant'});document.scrollingElement&&(document.scrollingElement.scrollTop=0)},60);
+qn.addEventListener('blur',backToTop);
+if(window.visualViewport){let full=visualViewport.height;visualViewport.addEventListener('resize',()=>{const h=visualViewport.height;if(h>=full-40&&document.activeElement!==qn&&qn.dataset.used==='1'){qn.dataset.used='';backToTop()}if(h>full)full=h})}
+qn.addEventListener('focus',()=>{qn.dataset.used='1'});
+// keep the note after saving? (off = clear it after each saved photo)
+const keepBtn=$('keepNote');
+try{keepBtn.setAttribute('aria-pressed',localStorage.getItem('ecmKeepNote')==='1'?'true':'false')}catch(e){}
+keepBtn.addEventListener('click',()=>{const on=keepBtn.getAttribute('aria-pressed')!=='true';keepBtn.setAttribute('aria-pressed',String(on));try{localStorage.setItem('ecmKeepNote',on?'1':'0')}catch(e){}});
+function afterSaved(){if(keepBtn.getAttribute('aria-pressed')!=='true'){$('note').value='';qn.value='';$('note').dispatchEvent(new Event('input'))}}
 ids.forEach(k=>$(k).addEventListener('input',()=>{persist();if(view.dataset.mode==='shot')draw();else info()}));
 $('sheetClose').addEventListener('click',()=>$('sheet').classList.remove('on'));
 
@@ -606,6 +619,7 @@ $('save').addEventListener('click',()=>{
   $('cv').toBlob(b=>{
     if(!b){toast('Could not create the image');return}
     const p=trySave(b,name,addRecent(b,name));
+    afterSaved();
     // back to the live camera for the next specimen
     loadedFromFile=false;startCamera();
     Promise.resolve(p).catch(()=>{});
