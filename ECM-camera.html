@@ -91,6 +91,7 @@ header small{color:var(--mute);font-size:13px}
 .ph{visibility:hidden}.zoom.ph{height:32px}
 .savebtn{background:#1f9d55;color:#fff;display:grid;place-items:center}
 .savebtn svg{width:30px;height:30px}
+.note{min-height:36px;display:inline-flex;align-items:center;color:#c9d1d9;font-size:14px;font-weight:600}
 .hqrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 #torch[aria-pressed=true]{background:#ffc400;color:#000;border-color:#ffc400}
 #torch[hidden]{display:none}
@@ -127,11 +128,11 @@ header small{color:var(--mute);font-size:13px}
     <div class="ctrl shot">
       <div class="zoom ph" aria-hidden="true"></div>
       <div class="row3">
-        <button class="chip" id="retake">‹ Retake</button>
+        <button class="chip" id="retake">↺ Retake</button>
         <button class="shutter savebtn" id="saveBig" aria-label="Save photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></button>
         <button class="chip" id="rotS" aria-label="Rotate photo 90 degrees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>90°</button>
       </div>
-      <div class="hqrow ph" aria-hidden="true"><span class="chip hq">Best quality: phone camera app</span></div>
+      <div class="hqrow"><span class="note">Save this photo, or Retake</span></div>
     </div>
     <div class="flash" id="flash"></div>
   </div>
@@ -216,7 +217,7 @@ const pad=n=>String(n).padStart(2,'0');
 const ids=['who','note','pos','size','res','box'];
 const inClaude=!!window.claude;
 const S={orient:'land',rot:0};
-let src='', img=null, shot=new Date(), dl=null, stream=null, live=false, raf=0, Z=1, zMax=5, hwZoom=null, caps={}, fT=0;
+let holdShot=false, src='', img=null, shot=new Date(), dl=null, stream=null, live=false, raf=0, Z=1, zMax=5, hwZoom=null, caps={}, fT=0;
 const video=document.createElement('video');
 video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('muted','');
 
@@ -227,7 +228,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
 try{window.claude?.use?.('downloads').then(v=>{dl=v}).catch(()=>{})}catch(e){}
 
 const view=$('view');
-function setMode(m){view.dataset.mode=m;requestAnimationFrame(()=>{fit($('pv'));fit($('cv'))});$('save').disabled=m!=='shot';$('camBtn').textContent=m==='live'?'Stop':'Camera';info()}
+function setMode(m){view.dataset.mode=m;if(m==='shot')holdShot=true;else if(m==='live')holdShot=false;requestAnimationFrame(()=>{fit($('pv'));fit($('cv'))});$('save').disabled=m!=='shot';$('camBtn').textContent=m==='live'?'Stop':'Camera';info()}
 // fit a canvas fully inside the black area, whatever its shape
 function fit(c){
   if(!c.width||!c.height)return;
@@ -373,7 +374,8 @@ function loop(){
 function wantSize(){return [4096,2160]}
 async function camState(){try{return (await navigator.permissions.query({name:'camera'})).state}catch(e){return 'unknown'}}
 function askHint(){return new Promise(res=>{const h=$('hint');h.classList.add('on');$('hintOk').onclick=()=>{h.classList.remove('on');res()}})}
-async function startCamera(){
+async function startCamera(auto){
+  if(auto===true&&holdShot)return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){noLive();return}
   try{
     if(!stream&&!inClaude&&(await camState())==='prompt')await askHint();
@@ -383,7 +385,7 @@ async function startCamera(){
       video.srcObject=stream;
     }
     await video.play();
-    if(filePending||(view.dataset.mode==='shot'&&loadedFromFile)){stopCamera();return}
+    if(auto===true&&holdShot){stopCamera();return}
     setupZoom();
     checkSetup();
     live=true;setMode('live');cancelAnimationFrame(raf);loop();
@@ -478,7 +480,7 @@ async function enhanceFrames(first){
 let busy=false;
 $('shutter').addEventListener('click',async()=>{
   const vw=video.videoWidth,vh=video.videoHeight;if(!vw||busy)return;
-  busy=true;$('shutter').disabled=true;shot=new Date();
+  busy=true;holdShot=true;$('shutter').disabled=true;shot=new Date();
   const f=$('flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')));
   const A=S.orient==='land'?16/9:9/16,dz=hwZoom?1:Z;
   // backup: the live frame at this moment
@@ -499,7 +501,10 @@ $('shutter').addEventListener('click',async()=>{
   img=out;busy=false;$('shutter').disabled=false;
   setMode('shot');draw();
 });
-$('retake').addEventListener('click',()=>{loadedFromFile=false;startCamera()});
+$('retake').addEventListener('click',()=>{
+  // photo came from the phone camera app: open it again; otherwise back to the live camera
+  if(src==='phone camera app'){filePending=true;$('cam').click()}else startCamera();
+});
 $('saveBig').addEventListener('click',()=>$('save').click());
 $('rotS').addEventListener('click',()=>{
   if(!img)return;
@@ -515,15 +520,15 @@ document.addEventListener('visibilitychange',()=>{
   else if(filePending){
     // no photo came back (cancelled)? then go back to the live camera
     const resume=view.dataset.resume==='1';view.dataset.resume='';
-    setTimeout(()=>{if(filePending){filePending=false;if(resume&&view.dataset.mode!=='shot')startCamera()}},2500);
+    setTimeout(()=>{if(filePending){filePending=false;if(resume)startCamera(true)}},2500);
   }
-  else if(view.dataset.resume==='1'){view.dataset.resume='';startCamera()}
+  else if(view.dataset.resume==='1'){view.dataset.resume='';startCamera(true)}
 });
 
 /* ---------- photo from file ---------- */
 async function load(file,fromCam){
-  filePending=false;
-  if(!file)return;
+  if(!file){filePending=false;return}
+  holdShot=true;filePending=false;
   try{img=await createImageBitmap(file,{imageOrientation:'from-image'})}
   catch(e){img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
   loadedFromFile=true;
@@ -630,7 +635,7 @@ $('setupClose').addEventListener('click',()=>{$('setup').hidden=true;try{session
 
 // camera already allowed: open it right away
 if(!inClaude&&navigator.permissions&&navigator.permissions.query){
-  navigator.permissions.query({name:'camera'}).then(r=>{if(r.state==='granted'&&view.dataset.mode==='idle')startCamera()}).catch(()=>{});
+  navigator.permissions.query({name:'camera'}).then(r=>{if(r.state==='granted'&&view.dataset.mode==='idle')startCamera(true)}).catch(()=>{});
 }
 info();
 if(!inClaude&&'serviceWorker' in navigator&&location.protocol!=='file:'){
