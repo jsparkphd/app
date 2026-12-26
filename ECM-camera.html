@@ -14,7 +14,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--ink:light-dark(#0d0f11,#eef1f3);--pan:light-dark(#ffffff,#22262a);--line:light-dark(#b9c1c8,#363b40);--mute:light-dark(#4a535b,#a3acb4);--acc:#e8251a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;padding-bottom:96px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;padding:4px 0 0}
 h1{font-weight:800;font-size:22px;line-height:1.1;margin:0}
 input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:0;font-weight:700;cursor:pointer;background:var(--pan);color:var(--ink)}
@@ -25,13 +25,6 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 </head>
 <body>
 
-<style>
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;max-width:880px;margin:0 auto}
-header small{color:var(--mute);font-size:13px}
-</style>
-<header>
-  <div><h1>Specimen Camera</h1><small>Stamps author · date · day · time and a note on your photo</small></div>
-</header>
 
 <style>
 .setup{max-width:848px;margin:0 auto 12px;background:var(--pan);border:2px solid var(--acc);border-radius:16px;padding:16px;display:grid;gap:12px}
@@ -68,9 +61,9 @@ header small{color:var(--mute);font-size:13px}
 </div></div>
 
 <style>
-.stage{max-width:880px;margin:0 auto;padding:0 16px}
-.view{position:relative;background:#0d0f11;border-radius:16px;overflow:hidden;height:min(74vh,760px);min-height:380px;display:flex;flex-direction:column}
-.frame{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:8px}
+.stage{max-width:1100px;margin:0 auto;padding:0 4px}
+.view{position:relative;background:#0d0f11;border-radius:10px;overflow:hidden;height:calc(100vh - 8px);height:calc(100dvh - 8px);min-height:360px;display:flex;flex-direction:column}
+.frame{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:0}
 .focus{position:absolute;width:64px;height:64px;border:2px solid #ffc400;border-radius:6px;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity .5s}
 .focus.on{opacity:1;transition:none}
 .view canvas{display:none;max-width:100%;max-height:100%}
@@ -80,7 +73,7 @@ header small{color:var(--mute);font-size:13px}
 .empty{display:none;justify-items:center;gap:12px;color:#d5dbe0;text-align:center;padding:24px}
 .empty svg{width:56px;height:56px}
 .empty .btn{min-width:200px}
-.ctrl{display:none;padding:6px 12px 14px;gap:10px;flex-direction:column;align-items:center}
+.ctrl{display:none;padding:6px 10px calc(10px + env(safe-area-inset-bottom));gap:8px;flex-direction:column;align-items:center}
 .view[data-mode=live] .ctrl.live,.view[data-mode=shot] .ctrl.shot{display:flex}
 .row3{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
 .row3>:first-child{justify-self:start}.row3>:last-child{justify-self:end}
@@ -123,7 +116,7 @@ header small{color:var(--mute);font-size:13px}
         <button class="shutter" id="shutter" aria-label="Take photo"></button>
         <button class="chip" id="rotL" aria-label="Rotate 90 degrees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>90°</button>
       </div>
-      <div class="hqrow"><button class="chip hq" id="torch" hidden aria-pressed="false">Light</button><label for="cam" class="chip hq">Best quality: phone camera app</label></div>
+      <div class="hqrow"><button class="chip hq" id="torch" hidden aria-pressed="false">Light</button><label for="pick" class="chip hq">Gallery</label><label for="cam" class="chip hq">Best quality</label></div>
     </div>
     <div class="ctrl shot">
       <div class="zoom ph" aria-hidden="true"></div>
@@ -142,7 +135,8 @@ header small{color:var(--mute);font-size:13px}
 </section>
 
 <style>
-.form{max-width:880px;margin:12px auto 0;padding:0 16px;display:grid;gap:12px}
+.form{max-width:1100px;margin:8px auto 0;padding:0 4px;display:grid;gap:12px}
+.card[hidden]{display:none}
 .card{background:var(--pan);border-radius:16px;padding:16px;display:grid;gap:12px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(max-width:520px){.grid{grid-template-columns:minmax(0,1fr)}}
@@ -183,24 +177,29 @@ label.f textarea{min-height:76px;resize:vertical}
 .recent{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
 .recent button{flex:none;scroll-snap-align:start;border:0;padding:0;border-radius:8px;overflow:hidden;width:88px;height:88px;cursor:pointer;background:#000}
 .recent img{width:100%;height:100%;object-fit:cover;display:block}
+.bar[hidden]{display:none}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--pan);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:5}
 .bar .in{max-width:880px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
 .bar .btn{width:100%;padding:0 8px;border:1px solid var(--line)}
 .bar .btn.pri{border-color:var(--acc)}
-.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#0d0f11;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:6}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0d0f11;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:6}
 .toast.on{opacity:1}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;z-index:9}
 .sheet.on{display:flex}
 .sheet img{max-width:100%;max-height:72vh;border-radius:8px}
 .sheet p{color:#fff;margin:0;text-align:center;font-size:15px}
 </style>
-<nav class="bar">
+<nav class="bar" hidden>
   <div class="in">
     <button class="btn" id="camBtn">Camera</button>
     <label for="pick" class="btn">Gallery</label>
     <button class="btn pri" id="save" disabled>Save photo</button>
   </div>
 </nav>
+<style>
+.foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
+</style>
+<footer class="foot">ECML Specimen Camera · Version 1.6 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
