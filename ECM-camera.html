@@ -238,7 +238,7 @@ label.f textarea{min-height:76px;resize:vertical}
 .foot a{color:inherit}
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.22 · Updated 2026-12-27<br>Energy Conversion Materials Lab<br>Developer: 박종성 (Jongsung Park) · <a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a></footer>
+<footer class="foot">ECML Specimen Camera · Version 1.23 · Updated 2026-12-27<br>Energy Conversion Materials Lab<br>Developer: 박종성 (Jongsung Park) · <a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a></footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -372,13 +372,27 @@ function stamp(x,w,h,d,sec){
 }
 
 /* ---------- location (for file metadata) ---------- */
-let geo=null,geoWatch=null;
-function startGeo(){
-  if(!$('geo').checked||!navigator.geolocation||geoWatch!==null)return;
-  try{geoWatch=navigator.geolocation.watchPosition(p=>{const c=p.coords;geo={lat:c.latitude,lon:c.longitude,alt:c.altitude,acc:c.accuracy,t:Date.now()};info()},()=>{},{enableHighAccuracy:true,maximumAge:30000,timeout:30000})}catch(e){}
+// Two sources at once: a quick rough fix (Wi-Fi / cell, works indoors) and precise GPS.
+// The more accurate (or much newer) fix wins; the last fix is kept for 30 minutes, also across restarts.
+const GEO_KEEP=30*60*1000;
+let geo=null,geoWatch=[];
+try{const g=JSON.parse(localStorage.getItem('ecmLastGeo')||'null');if(g&&Date.now()-g.t<GEO_KEEP)geo=g}catch(e){}
+function takeFix(p){
+  const c=p.coords,n={lat:c.latitude,lon:c.longitude,alt:c.altitude,acc:c.accuracy,t:Date.now()};
+  if(!geo||n.acc<=geo.acc||Date.now()-geo.t>60000){geo=n;try{localStorage.setItem('ecmLastGeo',JSON.stringify(geo))}catch(e){}info()}
 }
-function stopGeo(){if(geoWatch!==null){try{navigator.geolocation.clearWatch(geoWatch)}catch(e){}geoWatch=null}}
-const geoNow=()=>($('geo').checked&&geo&&Date.now()-geo.t<10*60*1000)?geo:null;
+function startGeo(){
+  if(!$('geo').checked||!navigator.geolocation||geoWatch.length)return;
+  try{
+    navigator.geolocation.getCurrentPosition(takeFix,()=>{},{enableHighAccuracy:false,maximumAge:GEO_KEEP,timeout:10000});
+    geoWatch.push(navigator.geolocation.watchPosition(takeFix,()=>{},{enableHighAccuracy:false,maximumAge:60000,timeout:60000}));
+    geoWatch.push(navigator.geolocation.watchPosition(takeFix,()=>{},{enableHighAccuracy:true,maximumAge:30000,timeout:60000}));
+  }catch(e){}
+}
+function stopGeo(){geoWatch.forEach(id=>{try{navigator.geolocation.clearWatch(id)}catch(e){}});geoWatch=[]}
+const geoNow=()=>($('geo').checked&&geo&&Date.now()-geo.t<GEO_KEEP)?geo:null;
+// no position yet? wait a little (up to 3 s) before saving
+async function waitGeo(ms){if(!$('geo').checked)return null;const t=Date.now();while(!geoNow()&&Date.now()-t<ms)await new Promise(r=>setTimeout(r,200));return geoNow()}
 const geoTxt=()=>!$('geo').checked?'':geoNow()?` · GPS ±${Math.round(geo.acc)} m`:' · GPS waiting';
 /* ---------- live camera ---------- */
 // frame size after rotation, cropped to the chosen 16:9 or 9:16 frame
@@ -580,7 +594,7 @@ function newSegment(){
 }
 function segBlob(seg){return new Promise(res=>{
   const t0=seg.t0||Date.now();
-  seg.mr.onstop=async()=>{const raw=new Blob(seg.chunks,{type:(seg.mr.mimeType||(rec&&rec.mime)||'video/webm').split(';')[0]});res(await fixDuration(raw,(Date.now()-t0)/1000,seg.start,geoNow()))};
+  seg.mr.onstop=async()=>{const raw=new Blob(seg.chunks,{type:(seg.mr.mimeType||(rec&&rec.mime)||'video/webm').split(';')[0]});const g=await waitGeo(3000);res(await fixDuration(raw,(Date.now()-t0)/1000,seg.start,g))};
   try{seg.mr.stop()}catch(e){res(new Blob(seg.chunks))}
 })}
 /* Recorded files carry no total length, so phone galleries guess (e.g. 6 s for a 30 s clip).
@@ -849,10 +863,10 @@ $('save').addEventListener('click',()=>{
   if(pendingVideo){const v=pendingVideo;pendingVideo=null;saveVideo(v.blob,v.start,v.thumb);closeVideoReview();afterSaved();startCamera();return}
   if(!img)return;draw();
   const name=uniqueName(fname());
-  const when=shot,where=geoNow();
+  const when=shot;
   encodeJpeg($('cv')).then(async b=>{
     if(!b){toast('Could not create the image');return}
-    if($('geo').checked)b=await withExif(b,when,where);
+    if($('geo').checked)b=await withExif(b,when,await waitGeo(3000));
     const p=trySave(b,name,addRecent(b,name));
     afterSaved();
     // back to the live camera for the next specimen
@@ -867,7 +881,7 @@ function buildExif(d,g){
   const tz=-d.getTimezoneOffset(),off=(tz>=0?'+':'-')+p2(Math.floor(Math.abs(tz)/60))+':'+p2(Math.abs(tz)%60);
   const A=s=>({t:2,b:[...enc.encode(s),0]}),L=n=>({t:4,n:[n]}),R=a=>({t:5,r:a}),B=a=>({t:1,b:a}),U=a=>({t:7,b:a});
   const nm=$('who').value.trim(),note=$('note').value.trim();
-  const ifd0=[[0x0131,A('ECML Specimen Camera 1.22')],[0x0132,A(dt)],[0x8769,L(0)]];
+  const ifd0=[[0x0131,A('ECML Specimen Camera 1.23')],[0x0132,A(dt)],[0x8769,L(0)]];
   if(nm)ifd0.push([0x013B,A('ECM-'+nm)]);
   if(note)ifd0.push([0x010E,A(note)]);
   const exif=[[0x9000,U([48,50,51,50])],[0x9003,A(dt)],[0x9004,A(dt)],[0x9010,A(off)],[0x9011,A(off)],[0x9012,A(off)]];
@@ -961,6 +975,8 @@ $('s2b').addEventListener('click',()=>startCamera());
 $('setupClose').addEventListener('click',()=>{$('setup').hidden=true;try{sessionStorage.setItem('ecmSetupHide','1')}catch(e){}if(location.hash)history.replaceState(null,'',location.pathname)});
 
 // camera already allowed: open it right away
+if(!inClaude)startGeo();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!inClaude)startGeo()});
 if(!inClaude&&navigator.permissions&&navigator.permissions.query){
   navigator.permissions.query({name:'camera'}).then(r=>{if(r.state==='granted'&&view.dataset.mode==='idle')startCamera(true)}).catch(()=>{});
 }
