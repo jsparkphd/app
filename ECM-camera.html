@@ -100,7 +100,8 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 #vp{display:none;max-width:100%;max-height:100%;background:#000}
 .view.vid[data-mode=shot] #cv,.view.vid #rotS{display:none!important}.view.vid[data-mode=shot] #vp{display:block}
 .rect{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;font-weight:800;font-size:15px;padding:6px 12px;border-radius:16px;display:flex;align-items:center;gap:8px}
-.rect[hidden]{display:none}.rect::before{content:"";width:10px;height:10px;border-radius:50%;background:#e8251a}
+.rect[hidden],.zind[hidden]{display:none}
+.zind{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#ffc400;font-weight:800;font-size:18px;padding:4px 14px;border-radius:16px;pointer-events:none}.rect::before{content:"";width:10px;height:10px;border-radius:50%;background:#e8251a}
 .view.vmode #shutter{background:#fff;position:relative}
 .view.vmode #shutter::after{content:"";position:absolute;inset:12px;border-radius:50%;background:#e8251a;transition:all .15s}
 .view.recording #shutter::after{inset:20px;border-radius:6px}
@@ -128,6 +129,7 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
       <canvas id="cv" aria-label="Preview of the stamped photo"></canvas>
       <video id="vp" playsinline controls loop aria-label="Recorded video"></video>
       <div class="rect" id="rect" hidden>REC 00:00</div>
+      <div class="zind" id="zind" hidden>1.0×</div>
       <div class="empty">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>
         <button class="btn pri" id="start">Start camera</button>
@@ -231,7 +233,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.17 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.18 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -312,6 +314,16 @@ function wrap(x,text,max){
     if(line.trim())out.push(line);
   }
   return out;
+}
+const stampCache={};
+function stampFast(x,w,h,d,sec){
+  const key=[w,h,stampText(d,sec),$('who').value,$('note').value,$('pos').value,$('size').value,$('box').checked].join('|');
+  let c=stampCache[w+'x'+h];
+  if(!c||c.key!==key){
+    c=c||{cv:document.createElement('canvas')};c.cv.width=w;c.cv.height=h;
+    stamp(c.cv.getContext('2d'),w,h,d,sec);c.key=key;stampCache[w+'x'+h]=c;
+  }
+  x.drawImage(c.cv,0,0);
 }
 function stamp(x,w,h,d,sec){
   let fs=Math.min(w,h)/({s:28,m:18,l:13}[$('size').value]||18);
@@ -404,12 +416,12 @@ function loop(){
     const W=Math.round(g.cw*k),H=Math.round(g.ch*k),pv=$('pv');
     if(pv.width!==W||pv.height!==H){pv.width=W;pv.height=H;fit(pv);info()}
     const x=pv.getContext('2d');
-    if(rec){const R=rec.c,rx=R.getContext('2d');renderFrame(rx,R.width,R.height);stamp(rx,R.width,R.height,new Date(),true);x.drawImage(R,0,0,W,H)}
-    else{renderFrame(x,W,H);stamp(x,W,H,new Date(),S.mode==='video')}
+    if(rec){const R=rec.c,rx=R.getContext('2d');renderFrame(rx,R.width,R.height);stampFast(rx,R.width,R.height,new Date(),true);rec.frames++;x.drawImage(R,0,0,W,H)}
+    else{renderFrame(x,W,H);stampFast(x,W,H,new Date(),S.mode==='video')}
   }
   raf=requestAnimationFrame(loop);
 }
-function wantSize(){return [4096,2160]}
+function wantSize(){if(S.mode==='video'){const r=+$('vres').value||720;return [Math.round(r*16/9),r]}return [4096,2160]}
 async function camState(){try{return (await navigator.permissions.query({name:'camera'})).state}catch(e){return 'unknown'}}
 function askHint(){return new Promise(res=>{const h=$('hint');h.classList.add('on');$('hintOk').onclick=()=>{h.classList.remove('on');res()}})}
 async function startCamera(auto){
@@ -439,12 +451,14 @@ function setupZoom(){
 // camera's own zoom where it has it; any remainder is done by cropping
 const hwPart=()=>hwZoom?Math.max(hwZoom.min,Math.min(hwZoom.max,Z)):1;
 const digi=()=>Z/hwPart();
-function setZoom(v){
-  Z=Math.max(1,Math.min(zMax,Math.round(+v)||1));
-  document.querySelectorAll('.zb').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.z===Z)));
-  if(hwZoom&&stream){
-    stream.getVideoTracks()[0].applyConstraints({advanced:[{zoom:hwPart()}]}).catch(()=>{hwZoom=null});
+let zPend=false;
+function setZoom(v,free){
+  v=+v||1;Z=Math.max(1,Math.min(zMax,free?Math.round(v*10)/10:Math.round(v)));
+  document.querySelectorAll('.zb').forEach(b=>b.setAttribute('aria-pressed',String(Math.abs(+b.dataset.z-Z)<0.05)));
+  if(hwZoom&&stream&&!zPend){
+    zPend=true;requestAnimationFrame(()=>{zPend=false;if(hwZoom&&stream)stream.getVideoTracks()[0].applyConstraints({advanced:[{zoom:hwPart()}]}).catch(()=>{hwZoom=null})});
   }
+  const zi=$('zind');if(zi){zi.textContent=Z.toFixed(1)+'×';zi.hidden=false;clearTimeout(zi.t);zi.t=setTimeout(()=>zi.hidden=true,900)}
   if(stream)zoomChanged();
 }
 document.querySelectorAll('.zb').forEach(b=>b.addEventListener('click',()=>setZoom(b.dataset.z)));
@@ -482,7 +496,7 @@ function tapFocus(cx,cy){
 const pts=new Map();let pinch0=0,z0=1,tap=null;
 const dist=()=>{const [a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
 $('frame').addEventListener('pointerdown',e=>{if(view.dataset.mode!=='live'||e.target.closest('button,input,label'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});tap=pts.size===1?{x:e.clientX,y:e.clientY,t:Date.now()}:null;if(pts.size===2){pinch0=dist();z0=Z}});
-$('frame').addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});});
+$('frame').addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2&&pinch0)setZoom(z0*dist()/pinch0,true)});
 for(const ev of['pointerup','pointercancel','pointerleave'])$('frame').addEventListener(ev,e=>{
   if(ev==='pointerup'&&tap&&pts.size===1&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<12&&Date.now()-tap.t<600)tapFocus(e.clientX,e.clientY);
   if(ev!=='pointerleave'||pts.has(e.pointerId))tap=null;
@@ -530,12 +544,60 @@ const fmtT=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60
 async function wake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){wl=null}}
 function unwake(){try{wl&&wl.release()}catch(e){}wl=null}
 function newSegment(){
-  const opt={videoBitsPerSecond:rec.bps};if(rec.mime)opt.mimeType=rec.mime;
-  const mr=new MediaRecorder(rec.cs,opt),seg={mr,chunks:[],start:new Date()};
+  const opt={videoBitsPerSecond:rec.bps,videoKeyFrameIntervalDuration:1000};if(rec.mime)opt.mimeType=rec.mime;
+  const mr=new MediaRecorder(rec.cs,opt),seg={mr,chunks:[],start:new Date(),t0:Date.now()};
   mr.ondataavailable=e=>{if(e.data&&e.data.size)seg.chunks.push(e.data)};
   mr.start(1000);rec.seg=seg;rec.segStart=Date.now();
 }
-function segBlob(seg){return new Promise(res=>{seg.mr.onstop=()=>res(new Blob(seg.chunks,{type:(seg.mr.mimeType||rec.mime||'video/webm').split(';')[0]}));try{seg.mr.stop()}catch(e){res(new Blob(seg.chunks))}})}
+function segBlob(seg){return new Promise(res=>{
+  const t0=seg.t0||Date.now();
+  seg.mr.onstop=async()=>{const raw=new Blob(seg.chunks,{type:(seg.mr.mimeType||(rec&&rec.mime)||'video/webm').split(';')[0]});res(await fixDuration(raw,(Date.now()-t0)/1000))};
+  try{seg.mr.stop()}catch(e){res(new Blob(seg.chunks))}
+})}
+/* Recorded files carry no total length, so phone galleries guess (e.g. 6 s for a 30 s clip).
+   Write the real length into the file header. */
+async function fixDuration(blob,sec){
+  try{
+    const u=new Uint8Array(await blob.arrayBuffer());
+    const out=/mp4/.test(blob.type)?fixMp4(u,sec):fixWebm(u,sec);
+    return out?new Blob([out],{type:blob.type}):blob;
+  }catch(e){return blob}
+}
+function fixMp4(u,sec){
+  const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let moov=-1,moovSz=0;
+  for(let o=0;o+8<=u.length;){const sz=dv.getUint32(o),t=String.fromCharCode(u[o+4],u[o+5],u[o+6],u[o+7]);if(t==='moov'){moov=o;moovSz=sz;break}if(sz<8)return null;o+=sz}
+  if(moov<0)return null;
+  let mvexAt=-1,mvexSz=0,hasMehd=false,movieTs=1000;
+  const walk=(o,e)=>{while(o+8<=e){const sz=dv.getUint32(o),t=String.fromCharCode(u[o+4],u[o+5],u[o+6],u[o+7]),v=u[o+8];
+    if(t==='mvhd'){if(v===0){movieTs=dv.getUint32(o+20);dv.setUint32(o+24,Math.round(sec*movieTs))}else{movieTs=dv.getUint32(o+28);dv.setBigUint64(o+32,BigInt(Math.round(sec*movieTs)))}}
+    else if(t==='tkhd'){if(v===0)dv.setUint32(o+28,Math.round(sec*movieTs));else dv.setBigUint64(o+36,BigInt(Math.round(sec*movieTs)))}
+    else if(t==='mdhd'){if(v===0){const ts=dv.getUint32(o+20);dv.setUint32(o+24,Math.round(sec*ts))}else{const ts=dv.getUint32(o+28);dv.setBigUint64(o+32,BigInt(Math.round(sec*ts)))}}
+    else if(t==='mehd'){hasMehd=true;if(v===0)dv.setUint32(o+12,Math.round(sec*movieTs));else dv.setBigUint64(o+12,BigInt(Math.round(sec*movieTs)))}
+    if(t==='mvex'){mvexAt=o;mvexSz=sz}
+    if(t==='moov'||t==='trak'||t==='mdia'||t==='mvex')walk(o+8,o+sz);
+    if(sz<8)return;o+=sz}};
+  walk(moov+8,moov+moovSz);
+  if(mvexAt<0||hasMehd)return u;
+  // add a 'mehd' box (fragment duration) at the start of 'mvex'
+  const mehd=new Uint8Array(16),mv=new DataView(mehd.buffer);mv.setUint32(0,16);mehd.set([109,101,104,100],4);mv.setUint32(12,Math.round(sec*movieTs));
+  const r=new Uint8Array(u.length+16);r.set(u.subarray(0,mvexAt+8),0);r.set(mehd,mvexAt+8);r.set(u.subarray(mvexAt+8),mvexAt+24);
+  const rv=new DataView(r.buffer);rv.setUint32(moov,moovSz+16);rv.setUint32(mvexAt,mvexSz+16);
+  return r;
+}
+function fixWebm(u,sec){
+  // find the Segment Info element (15 49 A9 66) and add a Duration (44 89) in milliseconds
+  let p=-1;for(let i=0;i<Math.min(u.length-4,4096);i++)if(u[i]===0x15&&u[i+1]===0x49&&u[i+2]===0xA9&&u[i+3]===0x66){p=i;break}
+  if(p<0)return null;
+  const b0=u[p+4];let w=1;while(w<=8&&!(b0&(0x80>>(w-1))))w++;if(w>8)return null;
+  let size=b0&((0x80>>(w-1))-1);for(let i=1;i<w;i++)size=size*256+u[p+4+i];
+  const cs=p+4+w,content=u.subarray(cs,cs+size);
+  for(let i=0;i+1<content.length;i++)if(content[i]===0x44&&content[i+1]===0x89)return null;
+  const dur=new Uint8Array(11);dur.set([0x44,0x89,0x88]);new DataView(dur.buffer).setFloat64(3,sec*1000);
+  const ns=size+11,vint=new Uint8Array(8);vint[0]=1;let x=ns;for(let i=7;i>=1;i--){vint[i]=x&255;x=Math.floor(x/256)}
+  const r=new Uint8Array(u.length-w+8+11);let o=0;
+  r.set(u.subarray(0,p+4),o);o+=p+4;r.set(vint,o);o+=8;r.set(content,o);o+=size;r.set(dur,o);o+=11;r.set(u.subarray(cs+size),o);
+  return r;
+}
 const extOf=b=>/mp4/.test(b.type)?'mp4':'webm';
 function thumbOf(c){const t=document.createElement('canvas'),k=176/Math.max(c.width,c.height);t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.7)}
 function saveVideo(blob,start,thumb){
@@ -558,10 +620,17 @@ async function startRec(){
   const cs=c.captureStream(30);let audio=null;
   if($('vsound').checked){audio=await getMic();if(audio)audio.getAudioTracks().forEach(t=>cs.addTrack(t));else toast('Microphone not allowed: recording without sound')}
   const r=+$('vres').value;
-  rec={c,cs,audio,mime:pickMime(!!audio),bps:r>=1080?8e6:r>=720?5e6:2.5e6,t0:Date.now()};
+  rec={c,cs,audio,frames:0,fpsT:Date.now(),fps:30,mime:pickMime(!!audio),bps:r>=1080?8e6:r>=720?5e6:2.5e6,t0:Date.now()};
   try{newSegment()}catch(e){rec=null;toast('Could not start recording');return}
   wake();view.classList.add('recording');$('rect').hidden=false;$('rect').textContent='REC 00:00'+(audio?' · sound':' · no sound');
-  rec.tick=setInterval(()=>{if(!rec)return;$('rect').textContent='REC '+fmtT((Date.now()-rec.t0)/1000)+(rec.audio&&rec.audio.getAudioTracks().some(t=>t.readyState==='live')?' · sound':' · no sound');if(Date.now()-rec.segStart>=SEG_MS)cutSegment()},500);
+  rec.tick=setInterval(()=>{
+    if(!rec)return;const now=Date.now();
+    if(now-rec.fpsT>=2000){rec.fps=rec.frames*1000/(now-rec.fpsT);rec.frames=0;rec.fpsT=now}
+    let bytes=rec.seg.chunks.reduce((a,b)=>a+b.size,0);const est=(now-rec.segStart)/1000*rec.bps/8;if(bytes<est*0.5)bytes=Math.max(bytes,est*0.8);
+    const snd=rec.audio&&rec.audio.getAudioTracks().some(t=>t.readyState==='live');
+    $('rect').textContent='REC '+fmtT((now-rec.t0)/1000)+' · '+(bytes/1048576).toFixed(1)+' MB · '+(snd?'sound':'no sound')+(rec.fps<20?' · '+Math.round(rec.fps)+' fps':'');
+    if(now-rec.segStart>=SEG_MS)cutSegment();
+  },500);
 }
 // every 10 minutes: close the current file, save it, keep recording into a new one
 async function cutSegment(){
@@ -585,7 +654,12 @@ function setModeUI(){
   document.querySelectorAll('.mb').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===S.mode)));
   $('shutter').setAttribute('aria-label',S.mode==='video'?'Start or stop recording':'Take photo');info();
 }
-document.querySelectorAll('.mb').forEach(b=>b.addEventListener('click',()=>{if(rec)return;S.mode=b.dataset.m;persist();setModeUI();if(S.mode==='video'&&$('vsound').checked)getMic();else dropMic()}));
+async function reopenForMode(){
+  if(stream&&view.dataset.mode==='live'){stopCamera();await startCamera()}
+  if(S.mode==='video'&&$('vsound').checked)getMic();else dropMic();
+}
+document.querySelectorAll('.mb').forEach(b=>b.addEventListener('click',()=>{if(rec||S.mode===b.dataset.m)return;S.mode=b.dataset.m;persist();setModeUI();reopenForMode()}));
+$('vres').addEventListener('change',()=>{if(S.mode==='video'&&!rec)reopenForMode()});
 setModeUI();
 let busy=false;
 $('shutter').addEventListener('click',async()=>{
