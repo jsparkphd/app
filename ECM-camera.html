@@ -90,6 +90,7 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 .hqrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 #torch[aria-pressed=true]{background:#ffc400;color:#000;border-color:#ffc400}
 #torch[hidden]{display:none}
+.chip.hq svg{width:18px;height:18px}
 .chip.hq{min-height:36px;font-size:13px;font-weight:600;opacity:.85}
 .zoom{display:flex;align-items:center;justify-content:center;gap:10px;height:40px}
 .zb{width:52px;height:40px;border-radius:20px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
@@ -145,7 +146,7 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
         <button class="shutter" id="shutter" aria-label="Take photo"></button>
         <button class="chip" id="rotL" aria-label="Rotate 90 degrees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>90°</button>
       </div>
-      <div class="hqrow"><button class="chip hq" id="torch" hidden aria-pressed="false">Light</button><label for="pick" class="chip hq">Gallery</label><label for="cam" class="chip hq">Best quality</label></div>
+      <div class="hqrow"><button class="chip hq" id="flip" aria-label="Switch front or rear camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5.2-2"/><path d="M15 13a3 3 0 0 1-5.2 2"/><path d="M14.5 9.5v1.6h-1.6"/><path d="M9.5 16.5v-1.6h1.6"/></svg><span id="flipLab">Rear</span></button><button class="chip hq" id="torch" hidden aria-pressed="false">Light</button><label for="pick" class="chip hq">Gallery</label><label for="cam" class="chip hq">Best quality</label></div>
     </div>
     <div class="ctrl shot">
       <div class="zoom ph" aria-hidden="true"></div>
@@ -233,7 +234,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.18 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.19 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -249,7 +250,7 @@ const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const pad=n=>String(n).padStart(2,'0');
 const ids=['who','note','pos','size','res','box','vres','vsound'];
 const inClaude=!!window.claude;
-const S={orient:'l43',rot:0,mode:'photo'};
+const S={orient:'l43',rot:0,mode:'photo',facing:'environment'};
 const FR={l43:[4/3,'4:3 Wide'],l169:[16/9,'16:9 Wide'],p34:[3/4,'3:4 Tall'],p916:[9/16,'9:16 Tall']},FO=['l43','p34'];
 const aspect=()=>(FR[S.orient]||FR.l43)[0];
 let holdShot=false, src='', img=null, shot=new Date(), dl=null, stream=null, live=false, raf=0, Z=1, zMax=5, hwZoom=null, caps={}, fT=0;
@@ -431,7 +432,9 @@ async function startCamera(auto){
     if(!stream&&!inClaude&&(await camState())==='prompt')await askHint();
     if(!stream){
       const [w,h]=wantSize();
-      stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:w},height:{ideal:h}}});
+      const fm=S.facing==='user'?{exact:'user'}:{ideal:'environment'};
+      try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:fm,width:{ideal:w},height:{ideal:h}}})}
+      catch(e){if(S.facing!=='user')throw e;stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:w},height:{ideal:h}}})}
       video.srcObject=stream;
     }
     await video.play();
@@ -658,6 +661,12 @@ async function reopenForMode(){
   if(stream&&view.dataset.mode==='live'){stopCamera();await startCamera()}
   if(S.mode==='video'&&$('vsound').checked)getMic();else dropMic();
 }
+$('flip').addEventListener('click',async()=>{
+  if(rec)return;S.facing=S.facing==='user'?'environment':'user';
+  $('flipLab').textContent=S.facing==='user'?'Front':'Rear';
+  if(stream){stopCamera();await startCamera()}
+  if(S.mode==='video'&&$('vsound').checked)getMic();
+});
 document.querySelectorAll('.mb').forEach(b=>b.addEventListener('click',()=>{if(rec||S.mode===b.dataset.m)return;S.mode=b.dataset.m;persist();setModeUI();reopenForMode()}));
 $('vres').addEventListener('change',()=>{if(S.mode==='video'&&!rec)reopenForMode()});
 setModeUI();
