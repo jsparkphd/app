@@ -81,6 +81,8 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 .row3>:first-child{justify-self:start}.row3>:last-child{justify-self:end}
 .chip{white-space:nowrap;min-height:44px;min-width:44px;padding:0 12px;border-radius:22px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .chip svg{width:20px;height:20px}
+#aspect{flex-direction:column;gap:0;line-height:1.15;padding:4px 12px}
+#aspect small{font-size:11px;font-weight:600;opacity:.85}
 .shutter{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:var(--acc);cursor:pointer;box-shadow:0 0 0 3px rgba(255,255,255,.15)}
 .shutter:active{transform:scale(.92)}
 .ph{visibility:hidden}.zoom.ph{height:40px}
@@ -234,7 +236,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.20 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.21 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -275,7 +277,19 @@ function fit(c){
   c.style.width=Math.floor(c.width*k)+'px';c.style.height=Math.floor(c.height*k)+'px';
 }
 const ro=new ResizeObserver(()=>{fit($('pv'));fit($('cv'))});ro.observe($('frame'));
-function aspectLabel(){$('aspect').textContent=(FR[S.orient]||FR.l43)[1]}
+// frame button shows the frame and the size that will be saved
+function resLabel(){
+  if(S.mode==='video')return ($('vres').value||'540')+'p';
+  const v=$('res').value,A=aspect(),land=A>=1;
+  if(v==='0')return 'Original';
+  let L,Sh;if(v[0]==='L'){L=+v.slice(1);Sh=Math.round(L/Math.max(A,1/A))}else{Sh=+v;L=Math.round(Sh*Math.max(A,1/A))}
+  return land?`${L}×${Sh}`:`${Sh}×${L}`;
+}
+function aspectLabel(){
+  const b=$('aspect');b.textContent='';
+  const t=document.createElement('span');t.textContent=(FR[S.orient]||FR.l43)[1];
+  const r=document.createElement('small');r.textContent=resLabel();b.append(t,r);
+}
 aspectLabel();
 
 const stampText=(d,sec)=>`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} (${DAYS[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}${sec?':'+pad(d.getSeconds()):''}`;
@@ -655,7 +669,7 @@ function closeVideoReview(){const vp=$('vp');vp.pause();vp.removeAttribute('src'
 function setModeUI(){
   view.classList.toggle('vmode',S.mode==='video');
   document.querySelectorAll('.mb').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===S.mode)));
-  $('shutter').setAttribute('aria-label',S.mode==='video'?'Start or stop recording':'Take photo');info();
+  $('shutter').setAttribute('aria-label',S.mode==='video'?'Start or stop recording':'Take photo');aspectLabel();info();
 }
 async function reopenForMode(){
   if(stream&&view.dataset.mode==='live'){stopCamera();await startCamera()}
@@ -771,6 +785,7 @@ const keepBtn=$('keepNote');
 try{keepBtn.setAttribute('aria-pressed',localStorage.getItem('ecmKeepNote')==='1'?'true':'false')}catch(e){}
 keepBtn.addEventListener('click',()=>{const on=keepBtn.getAttribute('aria-pressed')!=='true';keepBtn.setAttribute('aria-pressed',String(on));try{localStorage.setItem('ecmKeepNote',on?'1':'0')}catch(e){}});
 function afterSaved(){if(keepBtn.getAttribute('aria-pressed')!=='true'){$('note').value='';qn.value='';$('note').dispatchEvent(new Event('input'))}}
+['res','vres'].forEach(k=>$(k).addEventListener('change',aspectLabel));
 ids.forEach(k=>$(k).addEventListener('input',()=>{persist();if(view.dataset.mode==='shot')draw();else info()}));
 $('sheetClose').addEventListener('click',()=>$('sheet').classList.remove('on'));
 
