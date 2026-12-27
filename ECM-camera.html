@@ -199,7 +199,7 @@ label.f textarea{min-height:76px;resize:vertical}
       <label class="f">Position<select id="pos"><option value="bl">Bottom left</option><option value="br">Bottom right</option><option value="tl">Top left</option><option value="tr">Top right</option></select></label>
       <label class="f">Text size<select id="size"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
       <label class="f">Photo resolution<select id="res"><option value="L1600" selected>1600×1200 (default)</option><option value="720">720p (1280×720)</option><option value="1080">1080p (1920×1080)</option><option value="1440">1440p (2560×1440)</option><option value="2160">4K (3840×2160)</option><option value="0">Original size</option></select></label>
-      <label class="f">Video resolution<select id="vres"><option value="540">540p (960×540)</option><option value="720" selected>720p (1280×720, default)</option><option value="1080">1080p (1920×1080)</option></select></label>
+      <label class="f">Video resolution<select id="vres"><option value="540" selected>540p (960×540, default)</option><option value="720">720p (1280×720)</option><option value="1080">1080p (1920×1080)</option></select></label>
       <label class="chk"><input type="checkbox" id="vsound" checked>Record sound in videos</label>
       <label class="chk"><input type="checkbox" id="box" checked>Translucent background box</label>
     </div>
@@ -234,7 +234,7 @@ label.f textarea{min-height:76px;resize:vertical}
 <style>
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.19 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.20 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -257,10 +257,10 @@ let holdShot=false, src='', img=null, shot=new Date(), dl=null, stream=null, liv
 const video=document.createElement('video');
 video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('muted','');
 
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}});if(s.orient)S.orient=/^p/.test(s.orient)||s.orient==='port'?'p34':'l43';if(!s.resMig&&$('res'))$('res').value='L1600';if(s.rot!=null)S.rot=s.rot|0;if(!s.sndMig)$('vsound').checked=true}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(k=>{if(k in s){const e=$(k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}});if(s.orient)S.orient=/^p/.test(s.orient)||s.orient==='port'?'p34':'l43';if(!s.resMig&&$('res'))$('res').value='L1600';if(s.rot!=null)S.rot=s.rot|0;if(!s.sndMig)$('vsound').checked=true;if(!s.vresMig)$('vres').value='540'}catch(e){}
 // every start begins with an empty note (author and settings are kept)
 $('note').value='';
-function persist(){try{const o={orient:S.orient,rot:S.rot,mode:S.mode,resMig:1,sndMig:1};ids.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+function persist(){try{const o={orient:S.orient,rot:S.rot,mode:S.mode,resMig:1,sndMig:1,vresMig:1};ids.forEach(k=>{const e=$(k);o[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
 try{window.claude?.use?.('downloads').then(v=>{dl=v}).catch(()=>{})}catch(e){}
@@ -422,7 +422,7 @@ function loop(){
   }
   raf=requestAnimationFrame(loop);
 }
-function wantSize(){if(S.mode==='video'){const r=+$('vres').value||720;return [Math.round(r*16/9),r]}return [4096,2160]}
+function wantSize(){if(S.mode==='video'){const r=+$('vres').value||540;return [Math.round(r*16/9),r]}return [4096,2160]}
 async function camState(){try{return (await navigator.permissions.query({name:'camera'})).state}catch(e){return 'unknown'}}
 function askHint(){return new Promise(res=>{const h=$('hint');h.classList.add('on');$('hintOk').onclick=()=>{h.classList.remove('on');res()}})}
 async function startCamera(auto){
@@ -538,7 +538,7 @@ async function enhanceFrames(first){
 /* ---------- video recording ---------- */
 var rec=null,pendingVideo=null,wl=null;
 const SEG_MS=10*60*1000;
-function vidSize(){const A=aspect(),r=+$('vres').value||720;return A>=1?[Math.round(r*A/2)*2,r]:[r,Math.round(r/A/2)*2]}
+function vidSize(){const A=aspect(),r=+$('vres').value||540;return A>=1?[Math.round(r*A/2)*2,r]:[r,Math.round(r/A/2)*2]}
 function pickMime(withAudio){
   const A=['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4;codecs="avc1.42E01E,opus"','video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/mp4','video/webm'];
   const V=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
@@ -623,15 +623,15 @@ async function startRec(){
   const cs=c.captureStream(30);let audio=null;
   if($('vsound').checked){audio=await getMic();if(audio)audio.getAudioTracks().forEach(t=>cs.addTrack(t));else toast('Microphone not allowed: recording without sound')}
   const r=+$('vres').value;
-  rec={c,cs,audio,frames:0,fpsT:Date.now(),fps:30,mime:pickMime(!!audio),bps:r>=1080?8e6:r>=720?5e6:2.5e6,t0:Date.now()};
+  rec={c,cs,audio,res:r+'p',frames:0,fpsT:Date.now(),fps:30,mime:pickMime(!!audio),bps:r>=1080?8e6:r>=720?5e6:2.5e6,t0:Date.now()};
   try{newSegment()}catch(e){rec=null;toast('Could not start recording');return}
-  wake();view.classList.add('recording');$('rect').hidden=false;$('rect').textContent='REC 00:00'+(audio?' · sound':' · no sound');
+  wake();view.classList.add('recording');$('rect').hidden=false;$('rect').textContent='REC 00:00 · 0.0 MB · '+rec.res+(audio?' · sound':' · no sound');
   rec.tick=setInterval(()=>{
     if(!rec)return;const now=Date.now();
     if(now-rec.fpsT>=2000){rec.fps=rec.frames*1000/(now-rec.fpsT);rec.frames=0;rec.fpsT=now}
     let bytes=rec.seg.chunks.reduce((a,b)=>a+b.size,0);const est=(now-rec.segStart)/1000*rec.bps/8;if(bytes<est*0.5)bytes=Math.max(bytes,est*0.8);
     const snd=rec.audio&&rec.audio.getAudioTracks().some(t=>t.readyState==='live');
-    $('rect').textContent='REC '+fmtT((now-rec.t0)/1000)+' · '+(bytes/1048576).toFixed(1)+' MB · '+(snd?'sound':'no sound')+(rec.fps<20?' · '+Math.round(rec.fps)+' fps':'');
+    $('rect').textContent='REC '+fmtT((now-rec.t0)/1000)+' · '+(bytes/1048576).toFixed(1)+' MB · '+rec.res+' · '+(snd?'sound':'no sound')+(rec.fps<20?' · '+Math.round(rec.fps)+' fps':'');
     if(now-rec.segStart>=SEG_MS)cutSegment();
   },500);
 }
