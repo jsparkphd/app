@@ -197,7 +197,8 @@ label.f textarea{min-height:76px;resize:vertical}
 <section class="form">
   <div class="card">
     <h2>Stamp text</h2>
-    <label class="f">Note<textarea id="note" placeholder="e.g. After annealing, fracture surface"></textarea></label>
+    <textarea id="note" hidden aria-hidden="true"></textarea>
+    <label class="f">Head<input id="head" value="ECML" placeholder="e.g. ECML" autocomplete="off"></label>
     <label class="f">Author<input id="who" placeholder="Your name" autocomplete="off"></label>
     <div class="name" id="fname"></div>
   </div>
@@ -250,7 +251,7 @@ label.f textarea{min-height:76px;resize:vertical}
 .foot a{color:inherit}
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.24 · Updated 2026-12-28<br>Energy Conversion Materials Lab<br>Developer: 박종성 (Jongsung Park) · <a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a></footer>
+<footer class="foot">ECML Specimen Camera · Version 1.25 · Updated 2026-12-28<br>Energy Conversion Materials Lab<br>Developer: 박종성 (Jongsung Park) · <a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a></footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -264,7 +265,7 @@ const $=i=>document.getElementById(i);
 const KEY='specimenStamp.v2';
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const pad=n=>String(n).padStart(2,'0');
-const ids=['who','note','pos','size','res','box','vres','vsound','geo'];
+const ids=['head','who','note','pos','size','res','box','vres','vsound','geo'];
 const inClaude=!!window.claude;
 const S={orient:'l43',rot:0,mode:'photo',facing:'environment'};
 const FR={l43:[4/3,'4:3 Wide'],l169:[16/9,'16:9 Wide'],p34:[3/4,'3:4 Tall'],p916:[9/16,'9:16 Tall']},FO=['l43','p34'];
@@ -346,7 +347,7 @@ function wrap(x,text,max){
 }
 const stampCache={};
 function stampFast(x,w,h,d,sec){
-  const key=[w,h,stampText(d,sec),$('who').value,$('note').value,$('pos').value,$('size').value,$('box').checked].join('|');
+  const key=[w,h,stampText(d,sec),$('head').value,$('who').value,$('note').value,$('pos').value,$('size').value,$('box').checked].join('|');
   let c=stampCache[w+'x'+h];
   if(!c||c.key!==key){
     c=c||{cv:document.createElement('canvas')};c.cv.width=w;c.cv.height=h;
@@ -357,14 +358,14 @@ function stampFast(x,w,h,d,sec){
 function stamp(x,w,h,d,sec){
   let fs=Math.min(w,h)/({s:28,m:18,l:13}[$('size').value]||18);
   const F='system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
-  const nm=$('who').value.trim(),who=nm?'ECM-'+nm:'ECM',rest=stampText(d,sec);
+  const nm=$('who').value.trim(),who=[$('head').value.trim(),nm].filter(Boolean).join('-'),rest=stampText(d,sec);
   // first line (author + date + time) must never be cut off: shrink the text until it fits
-  const lineW=f=>{x.font=`700 ${f}px ${F}`;const a=x.measureText(who+'  ').width;x.font=`400 ${f}px ${F}`;return a+x.measureText(rest).width};
+  const lineW=f=>{x.font=`700 ${f}px ${F}`;const a=who?x.measureText(who+'  ').width:0;x.font=`400 ${f}px ${F}`;return a+x.measureText(rest).width};
   const room=w*0.96;
   for(let i=0;i<3;i++){const need=lineW(fs)+fs;if(need<=room)break;fs*=room/need}
   const B=`700 ${fs}px ${F}`,N=`400 ${fs}px ${F}`;
   const lh=fs*1.35,pd=fs*0.5,maxW=w*0.96-pd*2;
-  x.font=B;const ww=x.measureText(who+'  ').width;
+  x.font=B;const ww=who?x.measureText(who+'  ').width:0;
   x.font=N;const rw=x.measureText(rest).width;
   const memo=wrap(x,$('note').value.trim(),maxW);
   let bodyW=ww+rw;memo.forEach(t=>{bodyW=Math.max(bodyW,x.measureText(t).width)});
@@ -377,7 +378,7 @@ function stamp(x,w,h,d,sec){
   }
   x.save();x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=fs*0.2;x.textBaseline='middle';x.fillStyle='#fff';
   let cy=by+pd+lh/2;
-  x.font=B;x.fillText(who,bx+pd,cy);
+  if(who){x.font=B;x.fillText(who,bx+pd,cy)}
   x.font=N;x.fillText(rest,bx+pd+ww,cy);
   memo.forEach(t=>{cy+=lh;x.fillText(t,bx+pd,cy)});
   x.restore();
@@ -893,8 +894,8 @@ function buildExif(d,g){
   const tz=-d.getTimezoneOffset(),off=(tz>=0?'+':'-')+p2(Math.floor(Math.abs(tz)/60))+':'+p2(Math.abs(tz)%60);
   const A=s=>({t:2,b:[...enc.encode(s),0]}),L=n=>({t:4,n:[n]}),R=a=>({t:5,r:a}),B=a=>({t:1,b:a}),U=a=>({t:7,b:a});
   const nm=$('who').value.trim(),note=$('note').value.trim();
-  const ifd0=[[0x0131,A('ECML Specimen Camera 1.24')],[0x0132,A(dt)],[0x8769,L(0)]];
-  if(nm)ifd0.push([0x013B,A('ECM-'+nm)]);
+  const ifd0=[[0x0131,A('ECML Specimen Camera 1.25')],[0x0132,A(dt)],[0x8769,L(0)]];
+  {const art=[$('head').value.trim(),nm].filter(Boolean).join('-');if(art)ifd0.push([0x013B,A(art)])}
   if(note)ifd0.push([0x010E,A(note)]);
   const exif=[[0x9000,U([48,50,51,50])],[0x9003,A(dt)],[0x9004,A(dt)],[0x9010,A(off)],[0x9011,A(off)],[0x9012,A(off)]];
   let gps=null;
