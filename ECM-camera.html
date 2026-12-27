@@ -203,6 +203,7 @@ label.f textarea{min-height:76px;resize:vertical}
       <label class="f">Photo resolution<select id="res"><option value="L1600" selected>1600×1200 (default)</option><option value="720">720p (1280×720)</option><option value="1080">1080p (1920×1080)</option><option value="1440">1440p (2560×1440)</option><option value="2160">4K (3840×2160)</option><option value="0">Original size</option></select></label>
       <label class="f">Video resolution<select id="vres"><option value="540" selected>540p (960×540, default)</option><option value="720">720p (1280×720)</option><option value="1080">1080p (1920×1080)</option></select></label>
       <label class="chk"><input type="checkbox" id="vsound" checked>Record sound in videos</label>
+      <label class="chk"><input type="checkbox" id="geo" checked>Save location (GPS) and date in files</label>
       <label class="chk"><input type="checkbox" id="box" checked>Translucent background box</label>
     </div>
   </div>
@@ -234,9 +235,10 @@ label.f textarea{min-height:76px;resize:vertical}
   </div>
 </nav>
 <style>
+.foot a{color:inherit}
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.21 · Updated 2026-12-27<br>Energy Conversion Materials Lab</footer>
+<footer class="foot">ECML Specimen Camera · Version 1.22 · Updated 2026-12-27<br>Energy Conversion Materials Lab<br>Developer: 박종성 (Jongsung Park) · <a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a></footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -250,7 +252,7 @@ const $=i=>document.getElementById(i);
 const KEY='specimenStamp.v2';
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const pad=n=>String(n).padStart(2,'0');
-const ids=['who','note','pos','size','res','box','vres','vsound'];
+const ids=['who','note','pos','size','res','box','vres','vsound','geo'];
 const inClaude=!!window.claude;
 const S={orient:'l43',rot:0,mode:'photo',facing:'environment'};
 const FR={l43:[4/3,'4:3 Wide'],l169:[16/9,'16:9 Wide'],p34:[3/4,'3:4 Tall'],p916:[9/16,'9:16 Tall']},FO=['l43','p34'];
@@ -309,8 +311,8 @@ function uniqueName(name){
 function info(){
   $('fname').textContent='File name: '+fname(shot,window.pendingVideo?extOf(pendingVideo.blob):'jpg');
   const m=view.dataset.mode;
-  if(m==='shot'&&img)$('meta').textContent=`Taken ${stampText(shot)} · Saved size ${$('cv').width}×${$('cv').height} · from ${src} (${img.width}×${img.height})`;
-  else if(m==='live'&&video.videoWidth){const g=geom(video.videoWidth,video.videoHeight);$('meta').textContent=S.mode==='video'?`Live · camera ${video.videoWidth}×${video.videoHeight} · video ${vidSize().join('×')} · new file every 10 min`:`Live · camera ${video.videoWidth}×${video.videoHeight} · photo ${Math.round(g.cw)}×${Math.round(g.ch)} · tap the view to focus`}
+  if(m==='shot'&&img)$('meta').textContent=`Taken ${stampText(shot)} · Saved size ${$('cv').width}×${$('cv').height} · from ${src} (${img.width}×${img.height})${geoTxt()}`;
+  else if(m==='live'&&video.videoWidth){const g=geom(video.videoWidth,video.videoHeight);$('meta').textContent=S.mode==='video'?`Live · camera ${video.videoWidth}×${video.videoHeight} · video ${vidSize().join('×')} · new file every 10 min${geoTxt()}`:`Live · camera ${video.videoWidth}×${video.videoHeight} · photo ${Math.round(g.cw)}×${Math.round(g.ch)}${geoTxt()} · tap the view to focus`}
   else $('meta').textContent='';
 }
 
@@ -369,6 +371,15 @@ function stamp(x,w,h,d,sec){
   x.restore();
 }
 
+/* ---------- location (for file metadata) ---------- */
+let geo=null,geoWatch=null;
+function startGeo(){
+  if(!$('geo').checked||!navigator.geolocation||geoWatch!==null)return;
+  try{geoWatch=navigator.geolocation.watchPosition(p=>{const c=p.coords;geo={lat:c.latitude,lon:c.longitude,alt:c.altitude,acc:c.accuracy,t:Date.now()};info()},()=>{},{enableHighAccuracy:true,maximumAge:30000,timeout:30000})}catch(e){}
+}
+function stopGeo(){if(geoWatch!==null){try{navigator.geolocation.clearWatch(geoWatch)}catch(e){}geoWatch=null}}
+const geoNow=()=>($('geo').checked&&geo&&Date.now()-geo.t<10*60*1000)?geo:null;
+const geoTxt=()=>!$('geo').checked?'':geoNow()?` · GPS ±${Math.round(geo.acc)} m`:' · GPS waiting';
 /* ---------- live camera ---------- */
 // frame size after rotation, cropped to the chosen 16:9 or 9:16 frame
 function geom(vw,vh,rot=S.rot,A=aspect()){
@@ -454,6 +465,7 @@ async function startCamera(auto){
     await video.play();
     if(auto===true&&holdShot){stopCamera();return}
     setupZoom();
+    startGeo();
     checkSetup();
     live=true;setMode('live');cancelAnimationFrame(raf);loop();
   }catch(e){stopCamera();noLive()}
@@ -568,24 +580,26 @@ function newSegment(){
 }
 function segBlob(seg){return new Promise(res=>{
   const t0=seg.t0||Date.now();
-  seg.mr.onstop=async()=>{const raw=new Blob(seg.chunks,{type:(seg.mr.mimeType||(rec&&rec.mime)||'video/webm').split(';')[0]});res(await fixDuration(raw,(Date.now()-t0)/1000))};
+  seg.mr.onstop=async()=>{const raw=new Blob(seg.chunks,{type:(seg.mr.mimeType||(rec&&rec.mime)||'video/webm').split(';')[0]});res(await fixDuration(raw,(Date.now()-t0)/1000,seg.start,geoNow()))};
   try{seg.mr.stop()}catch(e){res(new Blob(seg.chunks))}
 })}
 /* Recorded files carry no total length, so phone galleries guess (e.g. 6 s for a 30 s clip).
    Write the real length into the file header. */
-async function fixDuration(blob,sec){
+async function fixDuration(blob,sec,start,g){
   try{
     const u=new Uint8Array(await blob.arrayBuffer());
-    const out=/mp4/.test(blob.type)?fixMp4(u,sec):fixWebm(u,sec);
+    const meta=$('geo').checked?{start:start||new Date(),g}:null;
+    const out=/mp4/.test(blob.type)?fixMp4(u,sec,meta):fixWebm(u,sec,meta);
     return out?new Blob([out],{type:blob.type}):blob;
   }catch(e){return blob}
 }
-function fixMp4(u,sec){
+function fixMp4(u,sec,meta){
   const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let moov=-1,moovSz=0;
   for(let o=0;o+8<=u.length;){const sz=dv.getUint32(o),t=String.fromCharCode(u[o+4],u[o+5],u[o+6],u[o+7]);if(t==='moov'){moov=o;moovSz=sz;break}if(sz<8)return null;o+=sz}
   if(moov<0)return null;
   let mvexAt=-1,mvexSz=0,hasMehd=false,movieTs=1000;
   const walk=(o,e)=>{while(o+8<=e){const sz=dv.getUint32(o),t=String.fromCharCode(u[o+4],u[o+5],u[o+6],u[o+7]),v=u[o+8];
+    if(meta&&v===0&&(t==='mvhd'||t==='tkhd'||t==='mdhd')){const ct=Math.floor(meta.start.getTime()/1000)+2082844800;dv.setUint32(o+12,ct);dv.setUint32(o+16,ct)}
     if(t==='mvhd'){if(v===0){movieTs=dv.getUint32(o+20);dv.setUint32(o+24,Math.round(sec*movieTs))}else{movieTs=dv.getUint32(o+28);dv.setBigUint64(o+32,BigInt(Math.round(sec*movieTs)))}}
     else if(t==='tkhd'){if(v===0)dv.setUint32(o+28,Math.round(sec*movieTs));else dv.setBigUint64(o+36,BigInt(Math.round(sec*movieTs)))}
     else if(t==='mdhd'){if(v===0){const ts=dv.getUint32(o+20);dv.setUint32(o+24,Math.round(sec*ts))}else{const ts=dv.getUint32(o+28);dv.setBigUint64(o+32,BigInt(Math.round(sec*ts)))}}
@@ -594,14 +608,25 @@ function fixMp4(u,sec){
     if(t==='moov'||t==='trak'||t==='mdia'||t==='mvex')walk(o+8,o+sz);
     if(sz<8)return;o+=sz}};
   walk(moov+8,moov+moovSz);
-  if(mvexAt<0||hasMehd)return u;
-  // add a 'mehd' box (fragment duration) at the start of 'mvex'
-  const mehd=new Uint8Array(16),mv=new DataView(mehd.buffer);mv.setUint32(0,16);mehd.set([109,101,104,100],4);mv.setUint32(12,Math.round(sec*movieTs));
-  const r=new Uint8Array(u.length+16);r.set(u.subarray(0,mvexAt+8),0);r.set(mehd,mvexAt+8);r.set(u.subarray(mvexAt+8),mvexAt+24);
-  const rv=new DataView(r.buffer);rv.setUint32(moov,moovSz+16);rv.setUint32(mvexAt,mvexSz+16);
+  let r=u,mSz=moovSz;
+  if(mvexAt>=0&&!hasMehd){
+    // add a 'mehd' box (fragment duration) at the start of 'mvex'
+    const mehd=new Uint8Array(16),mv=new DataView(mehd.buffer);mv.setUint32(0,16);mehd.set([109,101,104,100],4);mv.setUint32(12,Math.round(sec*movieTs));
+    r=new Uint8Array(u.length+16);r.set(u.subarray(0,mvexAt+8),0);r.set(mehd,mvexAt+8);r.set(u.subarray(mvexAt+8),mvexAt+24);
+    const rv=new DataView(r.buffer);mSz=moovSz+16;rv.setUint32(moov,mSz);rv.setUint32(mvexAt,mvexSz+16);
+  }
+  if(meta&&meta.g){
+    // location as 'udta/©xyz' (ISO 6709), read by Android and Apple galleries
+    const f=(x,w)=>(x>=0?'+':'-')+Math.abs(x).toFixed(4).padStart(w,'0');
+    const loc=new TextEncoder().encode(f(meta.g.lat,7)+f(meta.g.lon,8)+'/');
+    const xyz=new Uint8Array(12+loc.length),xv=new DataView(xyz.buffer);xv.setUint32(0,xyz.length);xyz.set([0xA9,0x78,0x79,0x7A],4);xv.setUint16(8,loc.length);xv.setUint16(10,0x15C7);xyz.set(loc,12);
+    const udta=new Uint8Array(8+xyz.length),uv=new DataView(udta.buffer);uv.setUint32(0,udta.length);udta.set([117,100,116,97],4);udta.set(xyz,8);
+    const end=moov+mSz,n=new Uint8Array(r.length+udta.length);n.set(r.subarray(0,end));n.set(udta,end);n.set(r.subarray(end),end+udta.length);
+    new DataView(n.buffer).setUint32(moov,mSz+udta.length);r=n;
+  }
   return r;
 }
-function fixWebm(u,sec){
+function fixWebm(u,sec,meta){
   // find the Segment Info element (15 49 A9 66) and add a Duration (44 89) in milliseconds
   let p=-1;for(let i=0;i<Math.min(u.length-4,4096);i++)if(u[i]===0x15&&u[i+1]===0x49&&u[i+2]===0xA9&&u[i+3]===0x66){p=i;break}
   if(p<0)return null;
@@ -609,10 +634,11 @@ function fixWebm(u,sec){
   let size=b0&((0x80>>(w-1))-1);for(let i=1;i<w;i++)size=size*256+u[p+4+i];
   const cs=p+4+w,content=u.subarray(cs,cs+size);
   for(let i=0;i+1<content.length;i++)if(content[i]===0x44&&content[i+1]===0x89)return null;
-  const dur=new Uint8Array(11);dur.set([0x44,0x89,0x88]);new DataView(dur.buffer).setFloat64(3,sec*1000);
-  const ns=size+11,vint=new Uint8Array(8);vint[0]=1;let x=ns;for(let i=7;i>=1;i--){vint[i]=x&255;x=Math.floor(x/256)}
-  const r=new Uint8Array(u.length-w+8+11);let o=0;
-  r.set(u.subarray(0,p+4),o);o+=p+4;r.set(vint,o);o+=8;r.set(content,o);o+=size;r.set(dur,o);o+=11;r.set(u.subarray(cs+size),o);
+  const dur=new Uint8Array(meta?22:11),dvv=new DataView(dur.buffer);dur.set([0x44,0x89,0x88]);dvv.setFloat64(3,sec*1000);
+  if(meta){dur.set([0x44,0x61,0x88],11);dvv.setBigInt64(14,BigInt(meta.start.getTime()-Date.UTC(2001,0,1))*1000000n)}
+  const ns=size+dur.length,vint=new Uint8Array(8);vint[0]=1;let x=ns;for(let i=7;i>=1;i--){vint[i]=x&255;x=Math.floor(x/256)}
+  const r=new Uint8Array(u.length-w+8+dur.length);let o=0;
+  r.set(u.subarray(0,p+4),o);o+=p+4;r.set(vint,o);o+=8;r.set(content,o);o+=size;r.set(dur,o);o+=dur.length;r.set(u.subarray(cs+size),o);
   return r;
 }
 const extOf=b=>/mp4/.test(b.type)?'mp4':'webm';
@@ -725,7 +751,7 @@ $('rotS').addEventListener('click',()=>{
 let filePending=false,loadedFromFile=false;
 for(const id of['cam','pick'])document.querySelectorAll(`label[for=${id}]`).forEach(l=>l.addEventListener('click',()=>{filePending=true}));
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(rec)stopRec(false);if(stream){const was=live;stopCamera();view.dataset.resume=was?'1':''}}
+  if(document.hidden){stopGeo();if(rec)stopRec(false);if(stream){const was=live;stopCamera();view.dataset.resume=was?'1':''}}
   else if(filePending){
     // no photo came back (cancelled)? then go back to the live camera
     const resume=view.dataset.resume==='1';view.dataset.resume='';
@@ -786,6 +812,7 @@ try{keepBtn.setAttribute('aria-pressed',localStorage.getItem('ecmKeepNote')==='1
 keepBtn.addEventListener('click',()=>{const on=keepBtn.getAttribute('aria-pressed')!=='true';keepBtn.setAttribute('aria-pressed',String(on));try{localStorage.setItem('ecmKeepNote',on?'1':'0')}catch(e){}});
 function afterSaved(){if(keepBtn.getAttribute('aria-pressed')!=='true'){$('note').value='';qn.value='';$('note').dispatchEvent(new Event('input'))}}
 ['res','vres'].forEach(k=>$(k).addEventListener('change',aspectLabel));
+$('geo').addEventListener('change',()=>{if($('geo').checked){if(stream)startGeo()}else{stopGeo();geo=null}info()});
 ids.forEach(k=>$(k).addEventListener('input',()=>{persist();if(view.dataset.mode==='shot')draw();else info()}));
 $('sheetClose').addEventListener('click',()=>$('sheet').classList.remove('on'));
 
@@ -822,8 +849,10 @@ $('save').addEventListener('click',()=>{
   if(pendingVideo){const v=pendingVideo;pendingVideo=null;saveVideo(v.blob,v.start,v.thumb);closeVideoReview();afterSaved();startCamera();return}
   if(!img)return;draw();
   const name=uniqueName(fname());
-  encodeJpeg($('cv')).then(b=>{
+  const when=shot,where=geoNow();
+  encodeJpeg($('cv')).then(async b=>{
     if(!b){toast('Could not create the image');return}
+    if($('geo').checked)b=await withExif(b,when,where);
     const p=trySave(b,name,addRecent(b,name));
     afterSaved();
     // back to the live camera for the next specimen
@@ -831,6 +860,58 @@ $('save').addEventListener('click',()=>{
     Promise.resolve(p).catch(()=>{});
   });
 });
+/* EXIF block: date taken (with time zone), GPS position, author and note */
+function buildExif(d,g){
+  const enc=new TextEncoder(),p2=n=>String(n).padStart(2,'0');
+  const dt=`${d.getFullYear()}:${p2(d.getMonth()+1)}:${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+  const tz=-d.getTimezoneOffset(),off=(tz>=0?'+':'-')+p2(Math.floor(Math.abs(tz)/60))+':'+p2(Math.abs(tz)%60);
+  const A=s=>({t:2,b:[...enc.encode(s),0]}),L=n=>({t:4,n:[n]}),R=a=>({t:5,r:a}),B=a=>({t:1,b:a}),U=a=>({t:7,b:a});
+  const nm=$('who').value.trim(),note=$('note').value.trim();
+  const ifd0=[[0x0131,A('ECML Specimen Camera 1.22')],[0x0132,A(dt)],[0x8769,L(0)]];
+  if(nm)ifd0.push([0x013B,A('ECM-'+nm)]);
+  if(note)ifd0.push([0x010E,A(note)]);
+  const exif=[[0x9000,U([48,50,51,50])],[0x9003,A(dt)],[0x9004,A(dt)],[0x9010,A(off)],[0x9011,A(off)],[0x9012,A(off)]];
+  let gps=null;
+  if(g){
+    const dms=v=>{v=Math.abs(v);const D=Math.floor(v),M=Math.floor((v-D)*60),S=Math.round(((v-D)*60-M)*60*10000);return [[D,1],[M,1],[S,10000]]};
+    const u=new Date(d.getTime());
+    gps=[[0x0000,B([2,3,0,0])],[0x0001,A(g.lat>=0?'N':'S')],[0x0002,R(dms(g.lat))],[0x0003,A(g.lon>=0?'E':'W')],[0x0004,R(dms(g.lon))],
+      [0x0007,R([[u.getUTCHours(),1],[u.getUTCMinutes(),1],[u.getUTCSeconds(),1]])],[0x0012,A('WGS-84')],
+      [0x001D,A(`${u.getUTCFullYear()}:${p2(u.getUTCMonth()+1)}:${p2(u.getUTCDate())}`)],[0x001F,R([[Math.round(g.acc*100),100]])]];
+    if(g.alt!=null&&isFinite(g.alt)){gps.push([0x0005,B([g.alt<0?1:0])]);gps.push([0x0006,R([[Math.round(Math.abs(g.alt)*100),100]])])}
+    ifd0.push([0x8825,L(0)]);
+  }
+  const size=e=>e.t===5?e.r.length*8:e.t===4?4:e.b.length;
+  const ifdLen=es=>2+es.length*12+4+es.reduce((a,[,e])=>{const n=size(e);return a+(n>4?n+(n&1):0)},0);
+  [ifd0,exif,gps].forEach(es=>es&&es.sort((a,b)=>a[0]-b[0]));
+  const o0=8,oE=o0+ifdLen(ifd0),oG=oE+ifdLen(exif),total=oG+(gps?ifdLen(gps):0);
+  ifd0.forEach(x=>{if(x[0]===0x8769)x[1]=L(oE);if(x[0]===0x8825)x[1]=L(oG)});
+  const buf=new Uint8Array(total),v=new DataView(buf.buffer);
+  buf.set([0x49,0x49,0x2A,0x00]);v.setUint32(4,8,true);
+  const write=(es,off)=>{
+    v.setUint16(off,es.length,true);let data=off+2+es.length*12+4;
+    es.forEach(([tag,e],i)=>{
+      const p=off+2+i*12,n=size(e),cnt=e.t===5?e.r.length:e.t===4?1:e.b.length;
+      v.setUint16(p,tag,true);v.setUint16(p+2,e.t,true);v.setUint32(p+4,cnt,true);
+      let at=p+8;if(n>4){v.setUint32(p+8,data,true);at=data;data+=n+(n&1)}
+      if(e.t===4)v.setUint32(at,e.n[0],true);
+      else if(e.t===5)e.r.forEach(([a,b],k)=>{v.setUint32(at+k*8,a,true);v.setUint32(at+k*8+4,b,true)});
+      else buf.set(e.b,at);
+    });
+    v.setUint32(off+2+es.length*12,0,true);
+  };
+  write(ifd0,o0);write(exif,oE);if(gps)write(gps,oG);
+  const head=new Uint8Array(10);head.set([0xFF,0xE1]);new DataView(head.buffer).setUint16(2,total+8);head.set([69,120,105,102,0,0],4);
+  const seg=new Uint8Array(10+total);seg.set(head);seg.set(buf,10);return seg;
+}
+async function withExif(blob,d,g){
+  try{
+    const u=new Uint8Array(await blob.arrayBuffer());if(u[0]!==0xFF||u[1]!==0xD8)return blob;
+    const ex=buildExif(d,g),r=new Uint8Array(u.length+ex.length);
+    r.set(u.subarray(0,2));r.set(ex,2);r.set(u.subarray(2),2+ex.length);
+    return new Blob([r],{type:'image/jpeg'});
+  }catch(e){return blob}
+}
 // JPEG of about 400 KB: start at good quality, step down only if the file is too big
 async function encodeJpeg(c){
   const enc=q=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
