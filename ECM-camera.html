@@ -122,6 +122,18 @@ input,textarea,select,button{font:inherit;font-size:16px;color:inherit}
 .keep[aria-pressed=true]{background:#ffc400;border-color:#ffc400;color:#000}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 .flash.on{opacity:.8;transition:none}
+/* phone turned sideways: controls move to the right side so they never cover the picture */
+@media (orientation:landscape) and (max-height:600px){
+  :root{--bot:max(8px,env(safe-area-inset-bottom))}
+  .view{flex-direction:row;min-height:280px}
+  .view .panel{width:min(46vw,340px);flex:none;overflow-y:auto;border-top:0;border-left:1px solid #444c56;display:none}
+  .view[data-mode=live] .panel,.view[data-mode=shot] .panel{display:flex;flex-direction:column;justify-content:center}
+  .ctrl{padding:6px 8px;gap:6px}
+  .zoom{flex-wrap:wrap;height:auto;gap:6px}.zoom.ph{height:40px}
+  .noterow{padding:0 8px 8px}
+  .noterow textarea{height:52px;min-height:52px}.keep{height:52px}
+  .view[data-mode=live] .frame,.view[data-mode=shot] .frame{place-items:center}
+}
 .meta{font-size:13px;color:var(--mute);margin:8px 2px 0}
 </style>
 <section class="stage">
@@ -238,7 +250,7 @@ label.f textarea{min-height:76px;resize:vertical}
 .foot a{color:inherit}
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.23 · Updated 2026-12-27<br>Energy Conversion Materials Lab<br>Developer: 박종성 (Jongsung Park) · <a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a></footer>
+<footer class="foot">ECML Specimen Camera · Version 1.24 · Updated 2026-12-28<br>Energy Conversion Materials Lab<br>Developer: 박종성 (Jongsung Park) · <a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a></footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -881,7 +893,7 @@ function buildExif(d,g){
   const tz=-d.getTimezoneOffset(),off=(tz>=0?'+':'-')+p2(Math.floor(Math.abs(tz)/60))+':'+p2(Math.abs(tz)%60);
   const A=s=>({t:2,b:[...enc.encode(s),0]}),L=n=>({t:4,n:[n]}),R=a=>({t:5,r:a}),B=a=>({t:1,b:a}),U=a=>({t:7,b:a});
   const nm=$('who').value.trim(),note=$('note').value.trim();
-  const ifd0=[[0x0131,A('ECML Specimen Camera 1.23')],[0x0132,A(dt)],[0x8769,L(0)]];
+  const ifd0=[[0x0131,A('ECML Specimen Camera 1.24')],[0x0132,A(dt)],[0x8769,L(0)]];
   if(nm)ifd0.push([0x013B,A('ECM-'+nm)]);
   if(note)ifd0.push([0x010E,A(note)]);
   const exif=[[0x9000,U([48,50,51,50])],[0x9003,A(dt)],[0x9004,A(dt)],[0x9010,A(off)],[0x9011,A(off)],[0x9012,A(off)]];
