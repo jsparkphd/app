@@ -251,7 +251,7 @@ label.f textarea{min-height:76px;resize:vertical}
 .foot a{color:inherit}
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.25 · Updated 2026-12-28<br>Energy Conversion Materials Lab<br>Developer: 박종성 (Jongsung Park) · <a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a></footer>
+<footer class="foot">ECML Specimen Camera · Version 1.26 · Updated 2026-12-28<br>Energy Conversion Materials Lab<br>Developer: 박종성 (Jongsung Park) · <a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a></footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -311,7 +311,7 @@ const stampText=(d,sec)=>`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getD
 function fname(d=shot,ext='jpg'){
   const clean=s=>s.trim().replace(/[\\/:*?"<>|\r\n\t]+/g,' ').replace(/\s+/g,'_').replace(/^_+|_+$/g,'');
   const memo=clean($('note').value).slice(0,40);
-  return ['ECML',clean($('who').value),`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`,`${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,memo].filter(Boolean).join('-')+'.'+ext;
+  return [clean($('head').value),clean($('who').value),`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`,`${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,memo].filter(Boolean).join('-')+'.'+ext;
 }
 // never reuse a file name: same name again gets _2, _3 ...
 function uniqueName(name){
@@ -894,7 +894,7 @@ function buildExif(d,g){
   const tz=-d.getTimezoneOffset(),off=(tz>=0?'+':'-')+p2(Math.floor(Math.abs(tz)/60))+':'+p2(Math.abs(tz)%60);
   const A=s=>({t:2,b:[...enc.encode(s),0]}),L=n=>({t:4,n:[n]}),R=a=>({t:5,r:a}),B=a=>({t:1,b:a}),U=a=>({t:7,b:a});
   const nm=$('who').value.trim(),note=$('note').value.trim();
-  const ifd0=[[0x0131,A('ECML Specimen Camera 1.25')],[0x0132,A(dt)],[0x8769,L(0)]];
+  const ifd0=[[0x0131,A('ECML Specimen Camera 1.26')],[0x0132,A(dt)],[0x8769,L(0)]];
   {const art=[$('head').value.trim(),nm].filter(Boolean).join('-');if(art)ifd0.push([0x013B,A(art)])}
   if(note)ifd0.push([0x010E,A(note)]);
   const exif=[[0x9000,U([48,50,51,50])],[0x9003,A(dt)],[0x9004,A(dt)],[0x9010,A(off)],[0x9011,A(off)],[0x9012,A(off)]];
