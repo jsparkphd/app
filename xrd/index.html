@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><base target="_top"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>XRD 예약 | 명지대 신소재공학과</title>
+<style>
+:root{--ink:#16263a;--sub:#5a6b7e;--line:#d8e0e8;--bg:#f3f6f9;--card:#fff;--main:#0b4f8a;--mine:#0b4f8a;--other:#dfe6ed;--free:#fff;--red:#b3261e;--amber:#8a5a00}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;min-height:40px}
+button.pri{background:var(--main);border-color:var(--main);color:#fff;font-weight:600}
+button.bad{color:var(--red)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #6aa9de;outline-offset:1px}
+input,select,textarea{width:100%;border:1px solid #b9c5d1;border-radius:8px;padding:9px 11px;background:#fff}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.wrap{max-width:1120px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+#login .card{max-width:400px;margin:6vh auto 0}
+h1{font-size:21px;margin:0}h2{font-size:18px;margin:0 0 8px}.sub{color:var(--sub);font-size:14px}
+.notice{white-space:pre-line;font-size:14px;border:1px solid #ecd9a8;background:#fff9e8;border-radius:10px;padding:10px 14px;margin:14px 0}
+.err{color:var(--red);font-size:14px;min-height:21px;margin-top:10px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center}header .sp{flex:1}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}.bar b{font-size:17px;margin:0 6px}
+.key{display:flex;gap:14px;font-size:13px;color:var(--sub);margin-left:auto}.key i{display:inline-block;width:13px;height:13px;border-radius:3px;border:1px solid #b9c5d1;vertical-align:-2px;margin-right:5px}
+table{width:100%;border-collapse:collapse}
+#grid{table-layout:fixed;background:#fff;border:1px solid var(--line)}
+#grid th,#grid td{border:1px solid var(--line);padding:0;height:44px}
+#grid th{font-size:14px;font-weight:600;background:#eaf0f5}#grid th.today{background:var(--main);color:#fff}
+#grid .h{width:58px;font-size:13px;color:var(--sub);font-weight:400;text-align:center}
+#grid td button{width:100%;height:100%;min-height:44px;border:0;border-radius:0;background:none;padding:3px 6px;font-size:13px;line-height:1.3;text-align:left;overflow:hidden}
+#grid td.free button{color:transparent;text-align:center}#grid td.free button:hover,#grid td.free button:focus{background:#e4f0fa;color:var(--main)}
+#grid td.past{background:#f3f5f7}
+#grid td.other,#grid td.mine,#grid td.pending{position:relative}#grid td.other button,#grid td.mine button,#grid td.pending button{position:absolute;inset:2px;width:auto;height:auto;min-height:0;border:1px solid #8fa3b7;border-left:5px solid #56708a;border-radius:6px;background:var(--other)}
+#grid td.mine button{background:var(--mine);border-color:#062f54;border-left-color:#7cc0f5;color:#fff}
+#grid td.pending button{background:repeating-linear-gradient(135deg,#fff3d1 0 8px,#ffe9b0 8px 16px);border-color:#d19a2a;border-left-color:#a86f00;color:#4c3500}
+.seg{display:flex}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;margin-left:-1px}.seg button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+#month{table-layout:fixed;background:#fff}#month th{border:1px solid var(--line);background:#eaf0f5;font-size:14px;height:34px}#month td{border:1px solid var(--line);height:112px;vertical-align:top;padding:4px;cursor:pointer}#month td:hover{background:#eef6fc}#month td.out{background:#f3f5f7}#month td.out .dn{color:#93a1af}
+#month button{display:block;width:100%;min-height:0;border:0;background:none;padding:2px 5px;font-size:12.5px;line-height:1.35;text-align:left;border-radius:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#month .dn{width:auto;font-size:14px;font-weight:600;margin-bottom:2px}#month .today .dn{background:var(--main);color:#fff}
+#month .ev{margin-top:2px;border-left:4px solid #56708a;background:var(--other)}#month .ev.mine{background:var(--mine);border-left-color:#7cc0f5;color:#fff}#month .ev.pending{background:#ffe9b0;border-left-color:#a86f00;color:#4c3500}#month .more{color:var(--main);font-weight:600}#month .cnt{display:none}
+#days{display:none}
+.todo{border:1px solid #e0a13a;background:#fff3d6;border-radius:10px;padding:10px 14px;margin:14px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.over{color:var(--red);font-weight:700}
+dialog{border:0;border-radius:14px;padding:22px;width:min(460px,calc(100vw - 24px));color:var(--ink)}dialog::backdrop{background:rgba(15,30,50,.45)}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+dl{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;margin:10px 0}dt{color:var(--sub)}dd{margin:0;overflow-wrap:anywhere}
+section.adm{margin-top:18px}.scroll{overflow-x:auto}.list th,.list td{border-bottom:1px solid var(--line);padding:8px;text-align:left;font-size:14px;white-space:nowrap}
+.list button{min-height:34px;padding:4px 10px;font-size:13px}.mono{font-family:Consolas,Menlo,monospace}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:11px 18px;max-width:90vw;z-index:9}
+body.busy{cursor:progress}body.busy::before{content:'';position:fixed;z-index:20;top:0;left:0;height:4px;width:35%;background:#2f8fdc;animation:bz 1.1s ease-in-out infinite alternate}@keyframes bz{to{left:65%}}
+@media(max-width:720px){.wrap{padding:12px}.key{margin-left:0;width:100%}
+#days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px}#days button{padding:4px 0;font-size:13px;line-height:1.35}#days button[aria-pressed=true]{background:var(--main);color:#fff}
+#grid [data-d]{display:none}#grid [data-d].on{display:table-cell}#grid td.free button{color:var(--sub)}
+#month td{height:62px;padding:2px}#month .ev,#month .more{display:none}#month .cnt{display:block;padding:2px;text-align:center;color:var(--main);font-weight:600}#month .dn{margin:0 auto;padding:2px 6px}}
+</style></head><body>
+<div class="wrap" id="login"><form class="card" id="fLogin">
+<h1>XRD 예약</h1><div class="sub">명지대 신소재공학과 차세대과학관 · Rigaku MiniFlex 600</div>
+<label for="lid">ID</label><input id="lid" autocomplete="username" autocapitalize="none" required>
+<label for="lpw">비밀번호</label><input id="lpw" type="password" autocomplete="current-password" required>
+<div class="err" id="lerr" role="alert"></div><button class="pri" style="width:100%">로그인</button>
+<button type="button" id="bJoin" style="width:100%;margin-top:8px">회원가입</button>
+<div class="notice" id="lnotice" hidden></div></form></div>
+
+<div class="wrap" id="app" hidden>
+<header><div><h1>XRD 예약</h1><div class="sub" id="who"></div></div><span class="sp"></span>
+<button id="bAdmin" hidden>관리</button><button id="bPw">내 정보</button><button id="bOut">로그아웃</button></header>
+<div id="vCal"><div class="todo" id="todo" hidden></div><div class="notice" id="notice"></div>
+<div class="bar"><div class="seg"><button id="vW" aria-pressed="true">주간</button><button id="vM" aria-pressed="false">월간</button></div><button id="prev" aria-label="이전">‹</button><button id="today">이번 주</button><button id="next" aria-label="다음">›</button><b id="range"></b>
+<div class="key"><span><i></i>빈 시간</span><span><i style="background:var(--mine)"></i>내 예약</span><span><i style="background:var(--other)"></i>다른 예약</span><span><i style="background:#ffe9b0"></i>승인 대기</span></div></div>
+<div id="days"></div><table id="grid"></table><table id="month" hidden></table></div>
+<div id="vAdm" hidden>
+<section class="adm card"><h2>예약 확정 방식</h2><select id="needApproval" aria-label="예약 확정 방식"><option value="N">승인 없이 바로 확정</option><option value="Y">관리자 승인 후 확정</option></select><div class="sub" style="margin-top:8px">바꾸면 바로 저장되고, 이후 새 예약부터 적용됩니다. 이미 승인 대기 중인 예약은 아래에서 승인하거나 거절하세요.</div></section>
+<section class="adm card" id="sPend"><h2>승인 대기</h2><div class="scroll"><table class="list" id="tPend"></table></div></section>
+<section class="adm card"><h2>미기록 예약</h2><div class="sub">기한 안에 측정 기록이 없는 예약입니다. 그대로 두면 <b>미기록</b>으로 셉니다. 사용하지 않았으면 <b>미사용</b>으로 바꾸고, 사정이 있으면 대신 기록해 횟수에서 뺄 수 있습니다.</div><div class="scroll"><table class="list" id="tMiss"></table></div></section>
+<section class="adm card"><h2>가입 신청</h2><div class="sub">지도교수 이름이 잘못되었으면 고친 뒤 승인하세요. 거절하면 신청이 삭제되고, 같은 ID로 다시 신청할 수 있습니다.</div><div class="scroll"><table class="list" id="tJoin"></table></div></section>
+<section class="adm card"><h2>사용자 추가</h2><div class="sub">한 줄에 한 명씩 <b>ID, 이름, 지도교수</b> 순서로 입력하세요. 비밀번호를 직접 정하려면 네 번째에 적고, 비워 두면 자동으로 만듭니다.</div>
+<textarea id="addText" rows="4" class="mono" aria-label="추가할 사용자" placeholder="60221234, 홍길동, 박종성&#10;60225678, 김명지, 박종성, mypass77"></textarea>
+<div class="acts"><button class="pri" id="bAdd">추가</button></div></section>
+<section class="adm card"><h2>사용자 현황</h2><div class="sub" id="uHelp"></div><div class="scroll"><table class="list" id="tUsers"></table></div></section>
+<section class="adm card"><h2>연구실 사용 정지</h2><div class="sub">정지 기간에는 로그인은 되지만 새로 예약할 수 없습니다. 이미 한 예약은 따로 취소하세요.</div>
+<div class="two"><div><label for="lab">지도교수</label><select id="lab"></select></div><div><label for="until">정지 종료일</label><input type="date" id="until"></div></div>
+<div class="acts"><button id="bFree">정지 해제</button><button class="bad" id="bSus">정지</button></div></section>
+<form class="adm card" id="fSet" style="margin-top:18px"><h2>예약 설정</h2><div class="two">
+<div><label for="openHour">시작 시각 (시)</label><input type="number" id="openHour"></div><div><label for="closeHour">종료 시각 (시)</label><input type="number" id="closeHour"></div>
+<div><label for="maxHours">1회 최대 시간</label><input type="number" id="maxHours"></div><div><label for="daysAhead">며칠 앞까지 예약</label><input type="number" id="daysAhead"></div></div>
+<label for="sNotice">안내 문구</label><textarea id="sNotice" rows="4"></textarea><div class="acts"><button class="pri">저장</button></div></form>
+</div></div>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<script>
+const $=id=>document.getElementById(id),W='월화수목금토일';
+let view='w',ym='',seq=0,token='',S=null,mon='',day='',adm=false,tT;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const add=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const monday=s=>add(s,-((new Date(s+'T00:00:00Z').getUTCDay()+6)%7));
+const md=s=>+s.slice(5,7)+'/'+ +s.slice(8),wd=s=>W[(new Date(s+'T00:00:00Z').getUTCDay()+6)%7],hh=h=>String(h).padStart(2,'0')+':00';
+const keep=v=>{try{v===null?sessionStorage.removeItem('xrd'):sessionStorage.setItem('xrd',v)}catch(e){}};
+function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,4000)}
+const API='https://script.google.com/macros/s/AKfycbw8ZleGh1V0w1XwQX4yIAwbbRMJ9ck7FboqJkrd4z2uyOSpsqwi9zUgkYqvHaBLGI76/exec';
+// 구글 페이지 안이면 google.script.run, 그 밖(GitHub 페이지)이면 로그인 정보 없이 직접 요청
+const send=(a,t,p)=>window.google&&google.script&&google.script.run?new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(a,t,p))
+  :fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({action:a,token:t,p})}).then(r=>r.json());
+let nb=0;
+async function call(a,p){nb++;document.body.classList.add('busy');let r;
+  try{r=await send(a,token,p||{})}catch(e){throw new Error('서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.')}finally{if(!--nb)document.body.classList.remove('busy')}
+  if(r.ok)return r.data;if(r.expired)out();throw new Error(r.error)}
+// 버튼을 잠그고 실행해 두 번 눌리는 것을 막음
+async function run(btn,fn,errEl){if(btn)btn.disabled=true;if(errEl)errEl.textContent='';try{await fn()}catch(e){errEl&&errEl.isConnected&&errEl.offsetParent?errEl.textContent=e.message:toast(e.message)}finally{if(btn)btn.disabled=false}}
+function out(){token='';S=null;adm=false;keep(null);if($('dlg').open)$('dlg').close();$('app').hidden=true;$('login').hidden=false;$('lpw').value=''}
+const localToday=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+async function enter(){view='w';day=localToday();mon=monday(day);await load();$('login').hidden=true;$('app').hidden=false;show(false)}
+// 버튼을 빠르게 눌러 응답 순서가 바뀌면 마지막 요청만 표시
+async function load(){const k=++seq,r=await call('week',view==='m'?{from:monday(ym+'-01'),days:42}:{from:mon});if(k!==seq)return;S=r;draw()}
+$('fLogin').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{const r=await call('login',{id:$('lid').value,pw:$('lpw').value});token=r.token;keep(token);await enter()},$('lerr'))};
+function draw(){const m=S.me,s=S.settings;
+  $('who').textContent=m.name+(m.advisor?' · '+m.advisor+' 교수 연구실':'')+(m.suspendedUntil&&m.suspendedUntil>=S.now.date?' · 사용 정지 ('+m.suspendedUntil+'까지)':'');
+  $('bAdmin').hidden=m.role!=='admin';$('bAdmin').textContent=adm?'예약표':'관리'+((S.pending||[]).length+(S.newUsers||0)?' ('+((S.pending||[]).length+(S.newUsers||0))+')':'');
+  $('notice').textContent=[s.notice,S.policy].filter(Boolean).join('\n');
+  $('todo').hidden=!S.todo.length;$('todo').innerHTML=S.todo.length?'<b>측정 기록이 필요합니다.</b> 측정이 끝나면 눌러서 기록하세요. '+S.todo.map((r,i)=>`<button data-t="${i}">${md(r.date)} ${hh(r.start)}~${hh(r.end)} 기록</button>`).join(''):'';
+  const M=view==='m';$('vW').setAttribute('aria-pressed',!M);$('vM').setAttribute('aria-pressed',M);$('today').textContent=M?'이번 달':'이번 주';$('month').hidden=!M;$('grid').hidden=M;$('days').hidden=M;if(M)return drawMonth();
+  $('range').textContent=mon.slice(0,4)+'년 '+md(mon)+' ~ '+md(add(mon,6));
+  const ds=[...Array(7)].map((_,i)=>add(mon,i)),on=d=>d===day?' on':'';
+  $('days').innerHTML=ds.map(d=>`<button data-day="${d}" aria-pressed="${d===day}">${wd(d)}<br>${+d.slice(8)}</button>`).join('');
+  // 설정한 운영 시간 밖의 기존 예약도 보이도록 표시 범위를 넓힘
+  const lo=Math.min(s.openHour,...S.list.map(r=>r.start)),hi=Math.max(s.closeHour,...S.list.map(r=>r.end));
+  let h='<thead><tr><th class="h">시각</th>'+ds.map(d=>`<th data-d class="${d===S.now.date?'today':''}${on(d)}">${md(d)} (${wd(d)})</th>`).join('')+'</tr></thead><tbody>';
+  for(let t=lo;t<hi;t++){h+=`<tr><th class="h">${hh(t)}</th>`;for(const d of ds){
+    const r=S.list.find(r=>r.date===d&&r.start<=t&&r.end>t);
+    if(r){if(r.start===t){const c=r.status==='pending'?'pending':r.mine?'mine':'other';
+      h+=`<td data-d rowspan="${r.end-r.start}" class="${c}${on(d)}"><button data-rid="${esc(r.rid)}"><b>${esc(r.name)}</b><br>${r.start}~${r.end}시 · ${r.status==='pending'?'승인 대기':r.state?ST[r.state]:esc(r.advisor)}</button></td>`}}
+    else{const no=d<S.now.date||(d===S.now.date&&t<S.now.hour)||d>add(S.now.date,s.daysAhead)||t<s.openHour||t>=s.closeHour;
+      h+=no?`<td data-d class="past${on(d)}"></td>`:`<td data-d class="free${on(d)}"><button data-new="${d}|${t}" aria-label="${md(d)} ${hh(t)} 예약">+ 예약</button></td>`}}h+='</tr>'}
+  $('grid').innerHTML=h+'</tbody>'}
+function drawMonth(){$('range').textContent=ym.slice(0,4)+'년 '+ +ym.slice(5)+'월';
+  let ds=[...Array(42)].map((_,i)=>add(monday(ym+'-01'),i));while(ds[ds.length-7].slice(0,7)>ym)ds=ds.slice(0,-7);
+  let h='<thead><tr>'+[...W].map(w=>`<th>${w}</th>`).join('')+'</tr></thead><tbody>';
+  ds.forEach((d,i)=>{const l=S.list.filter(r=>r.date===d).sort((a,b)=>a.start-b.start),n=l.length>4?3:4;
+    h+=(i%7?'':'<tr>')+`<td data-go="${d}" class="${d.slice(0,7)!==ym?'out':''}${d===S.now.date?' today':''}"><button class="dn" aria-label="${md(d)} 주간 보기, 예약 ${l.length}건">${+d.slice(8)}</button>`
+    +l.slice(0,n).map(r=>`<button class="ev ${r.status==='pending'?'pending':r.mine?'mine':''}" data-rid="${esc(r.rid)}" title="${r.start}~${r.end}시 ${esc(r.name)} (${esc(r.advisor)})">${r.start}~${r.end} ${esc(r.name)}</button>`).join('')
+    +(l.length>n?`<button class="more">+${l.length-n}건 더 보기</button>`:'')+(l.length?`<span class="cnt">${l.length}건</span>`:'')+'</td>'+(i%7===6?'</tr>':'')});
+  $('month').innerHTML=h+'</tbody>'}
+// 화면 위치를 바꾸고, 불러오기에 실패하면 원래대로 되돌림
+const move=fn=>run(null,async()=>{const old=[view,ym,mon,day];fn();try{await load()}catch(e){[view,ym,mon,day]=old;if(S)draw();throw e}});
+const go=n=>move(()=>{const t=localToday();if(view==='m'){const d=new Date(ym+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+Math.sign(n));ym=n===0?t.slice(0,7):d.toISOString().slice(0,7)}else{mon=n===0?monday(t):add(mon,n);day=n===0?t:add(day,n)}});
+const toWeek=d=>move(()=>{view='w';day=d;mon=monday(d)});
+$('vM').onclick=()=>{if(view!=='m')move(()=>{view='m';ym=day.slice(0,7)})};
+$('vW').onclick=()=>{if(view!=='w'){const t=localToday();toWeek(day.slice(0,7)===ym?day:t.slice(0,7)===ym?t:ym+'-01')}};
+$('month').onclick=e=>{const b=e.target.closest('[data-rid]'),c=e.target.closest('[data-go]');if(b)detail(S.list.find(r=>r.rid===b.dataset.rid));else if(c)toWeek(c.dataset.go)};
+$('prev').onclick=()=>go(-7);$('next').onclick=()=>go(7);$('today').onclick=()=>go(0);
+$('days').onclick=e=>{const b=e.target.closest('[data-day]');if(b){day=b.dataset.day;draw()}};
+function open_(html){const d=$('dlg');d.innerHTML=html;d.showModal();d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>d.close());return d}
+$('grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.rid?detail(S.list.find(r=>r.rid===b.dataset.rid)):book(...b.dataset.new.split('|'))};
+function book(d,t){t=+t;const s=S.settings,ends=[];const cap=S.me.role==='admin'?24:s.maxHours;
+  for(let e=t+1;e<=s.closeHour&&e-t<=cap;e++){if(S.list.some(r=>r.date===d&&r.start<e&&r.end>t))break;ends.push(e)}
+  open_(`<form><h2>${md(d)} (${wd(d)}) 예약</h2><div class="two"><div><label>시작 시각</label><input value="${hh(t)}" readonly aria-label="시작 시각"></div><div><label for="bEnd">종료 시각</label><select id="bEnd">${ends.map(e=>`<option value="${e}">${hh(e)}</option>`).join('')}</select></div></div>
+  <label for="bS">시료 종류(#개수)</label><input id="bS" maxlength="80" required placeholder="powder(#3), pellet(#3), thin film(#3)">
+  <div class="two"><div><label for="bR">측정 범위</label><input id="bR" maxlength="40" required value="10° ~ 80°"></div><div><label for="bV">측정 속도</label><input id="bV" maxlength="40" required value="5°/min"></div></div>
+  <label for="bN">비고 (선택)</label><input id="bN" maxlength="200"><div class="err" id="bE" role="alert"></div>
+  <div class="acts"><button type="button" data-x>닫기</button><button class="pri">예약</button></div></form>`)
+  .querySelector('form').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{
+    const r=await call('reserve',{date:d,start:t,end:+$('bEnd').value,sample:$('bS').value,scanRange:$('bR').value,scanRate:$('bV').value,note:$('bN').value});
+    $('dlg').close();toast(r.status==='pending'?'신청했습니다. 관리자가 승인하면 확정됩니다.':'예약되었습니다.');await load()},$('bE'))}}
+const ST={todo:'기록 필요',done:'기록 완료',missed:'미기록',noshow:'미사용'};
+$('todo').onclick=e=>{const b=e.target.closest('[data-t]');if(b)rec(S.todo[b.dataset.t])};
+async function after(m){$('dlg').close();toast(m);await load();if(adm){pend();await users()}}
+function rec(r){const n=S.now.full,cur=r.date===n.slice(0,10)?n.slice(11,16):'23:59',re=r.end>23?'23:59':hh(r.end),bad=(r.equip||'').startsWith('이상: ');
+  if($('dlg').open)$('dlg').close();
+  open_(`<form><h2>측정 기록</h2><div class="sub">예약: ${md(r.date)} (${wd(r.date)}) ${hh(r.start)} ~ ${hh(r.end)} · ${esc(r.name)}<br>예약 시각은 바뀌지 않고, 실제 측정 시각이 따로 저장됩니다.</div>
+  <div class="two"><div><label for="r1">실제 시작 시각</label><input type="time" id="r1" required value="${esc(r.actualStart||hh(r.start))}"></div><div><label for="r2">실제 종료 시각</label><input type="time" id="r2" required value="${esc(r.actualEnd||(re<cur?re:cur))}"></div></div>
+  <label for="r3">장비 상태</label><select id="r3"><option value="1">이상 없음</option><option value="">이상 있음</option></select><div id="r5" hidden><label for="r4">이상 증상</label><input id="r4" maxlength="200" value="${bad?esc(r.equip.slice(4)):''}"></div>
+  <div class="err" id="rE" role="alert"></div><div class="acts"><button type="button" data-x>닫기</button><button class="pri">기록 저장</button></div></form>`)
+  .querySelector('form').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{await call('record',{rid:r.rid,start:$('r1').value,end:$('r2').value,ok:!!$('r3').value,problem:$('r4').value});await after('측정 기록을 저장했습니다.')},$('rE'))};
+  $('r3').onchange=()=>$('r5').hidden=!!$('r3').value;if(bad){$('r3').value='';$('r5').hidden=false}}
+function detail(r){const can=S.me.role==='admin'||(r.mine&&(r.date>S.now.date||(r.date===S.now.date&&r.start>S.now.hour)));
+  const past=r.status==='confirmed'&&S.now.full>=r.date+' '+hh(r.start),nsw=S.me.role==='admin'&&!r.mine&&past,rcd=past&&(S.me.role==='admin'||(r.mine&&(r.state==='todo'||(r.state==='done'&&S.now.full<(r.end>22?add(r.date,1)+' '+hh(r.end-23):r.date+' '+hh(r.end+1))))));
+  const no=S.me.role==='admin'&&!r.mine&&r.status==='pending',row=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';
+  const d=open_(`<h2>${md(r.date)} (${wd(r.date)}) ${hh(r.start)} ~ ${hh(r.end)}</h2><dl>${row('사용자',r.name)+row('지도교수',r.advisor)+row('상태',r.status==='pending'?'승인 대기':'확정')+row('시료',r.sample)+row('측정 범위',r.scanRange)+row('측정 속도',r.scanRate)+row('비고',r.note)+row('측정 기록',ST[r.state])+row('실제 측정',r.actualStart&&r.actualStart+' ~ '+r.actualEnd)+row('장비 상태',r.equip)}</dl>${r.mine&&!can?'<div class="sub">이미 시작되었거나 지난 예약은 변경하거나 취소할 수 없습니다.'+(r.state==='missed'?' 기록 기한이 지났으니 측정했다면 관리자에게 문의하세요.':'')+'</div>':''}<div class="err" id="dE" role="alert"></div>
+  <div class="acts"><button data-x>닫기</button>${nsw?`<button class="bad" id="dN">${r.state==='noshow'?'미사용 해제':'미사용 처리'}</button>`:''}${rcd?`<button class="pri" id="dR">${r.state==='done'?'기록 수정':S.me.role==='admin'&&!r.mine?'대신 기록':'측정 기록'}</button>`:''}${can?'<button class="bad" id="dC">'+(no?'거절':'예약 취소')+'</button>':''}${S.me.role==='admin'&&r.status==='pending'?'<button class="pri" id="dA">승인</button>':''}</div>`);
+  const act=(id,a,m)=>{const b=$(id);if(b)b.onclick=()=>{if(a==='cancel'&&!b.dataset.sure){b.dataset.sure=1;b.textContent=no?'한 번 더 누르면 거절됩니다':'한 번 더 누르면 취소됩니다';return}
+    run(b,async()=>{await call(a,{rid:r.rid});d.close();toast(m);await load();if(adm)pend()},$('dE'))}};
+  if($('dR'))$('dR').onclick=()=>rec(r);if($('dN'))$('dN').onclick=()=>run($('dN'),async()=>{const v=r.state!=='noshow';await call('setUsage',{rid:r.rid,noshow:v});await after(v?'미사용으로 처리했습니다.':'미사용 처리를 해제했습니다.')},$('dE'));
+  act('dC','cancel',no?'예약을 거절했습니다.':'예약을 취소했습니다.');act('dA','approve','승인했습니다.')}
+$('bOut').onclick=()=>{call('logout').catch(()=>{});out()};
+$('bJoin').onclick=()=>open_(`<form><h2>회원가입</h2><div class="sub">관리자가 승인하면 로그인할 수 있습니다. <b>ID와 지도교수는 가입 후 바꿀 수 없습니다.</b> 이름과 지도교수는 다른 사용자의 예약표에도 표시됩니다.</div>
+  <label for="j0">ID (영문·숫자 2~30자, 학번 권장)</label><input id="j0" autocomplete="username" autocapitalize="none" maxlength="30" required><label for="j1">이름</label><input id="j1" autocomplete="name" maxlength="40" required><label for="j2">지도교수 이름</label><input id="j2" maxlength="40" required>
+  <label for="j3">비밀번호 (6자 이상)</label><input type="password" id="j3" autocomplete="new-password" minlength="6" required><label for="j4">비밀번호 확인</label><input type="password" id="j4" autocomplete="new-password" required><div class="err" id="jE" role="alert"></div><div class="acts"><button type="button" data-x>닫기</button><button class="pri">가입 신청</button></div></form>`)
+  .querySelector('form').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{if($('j3').value!==$('j4').value)throw new Error('비밀번호가 서로 다릅니다.');await call('signup',{id:$('j0').value,name:$('j1').value,advisor:$('j2').value,pw:$('j3').value});$('dlg').close();toast('가입을 신청했습니다. 관리자 승인 후 로그인하세요.')},$('jE'))};
+$('bPw').onclick=()=>{open_(`<h2>내 정보</h2><dl><dt>ID</dt><dd>${esc(S.me.id)}</dd>${S.me.advisor?`<dt>지도교수</dt><dd>${esc(S.me.advisor)}</dd>`:''}${S.me.role==='admin'?'':`<dt>누적 횟수</dt><dd>미기록 ${S.counts.missed}회, 미사용 ${S.counts.noshow}회</dd>`}</dl><div class="sub">ID와 지도교수는 바꿀 수 없습니다.</div>
+  <form id="nF"><label for="n1">이름</label><div style="display:flex;gap:8px"><input id="n1" maxlength="40" required value="${esc(S.me.name)}"><button style="white-space:nowrap">이름 저장</button></div><div class="err" id="nE" role="alert"></div></form><form id="pF"><h2>비밀번호 변경</h2><label for="p0">현재 비밀번호</label><input type="password" id="p0" autocomplete="current-password" required><label for="p1">새 비밀번호 (6자 이상)</label><input type="password" id="p1" autocomplete="new-password" minlength="6" required><label for="p2">새 비밀번호 확인</label><input type="password" id="p2" autocomplete="new-password" required><div class="err" id="pE" role="alert"></div><div class="acts"><button type="button" data-x>닫기</button><button class="pri">변경</button></div></form>`);
+  $('nF').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{await call('changeName',{name:$('n1').value});$('dlg').close();toast('이름을 변경했습니다.');await load()},$('nE'))};
+  $('pF').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{if($('p1').value!==$('p2').value)throw new Error('새 비밀번호가 서로 다릅니다.');await call('changePw',{old:$('p0').value,next:$('p1').value});$('dlg').close();toast('비밀번호를 변경했습니다.')},$('pE'))}};
+/* 관리 */
+function show(a){adm=a;$('vCal').hidden=a;$('vAdm').hidden=!a;draw()}
+$('bAdmin').onclick=()=>run($('bAdmin'),async()=>{if(adm){await load();return show(false)}await load();show(true);pend();
+  for(const k of['openHour','closeHour','maxHours','daysAhead','needApproval'])$(k).value=S.settings[k];$('sNotice').value=S.settings.notice;$('until').value=add(S.now.date,30);await users()});
+function pend(){$('tMiss').innerHTML=S.missed.length?S.missed.map((r,i)=>`<tr><td>${md(r.date)} (${wd(r.date)}) ${hh(r.start)}~${hh(r.end)}</td><td>${esc(r.name)} / ${esc(r.advisor)}</td><td>${esc(r.sample)}</td><td><button data-m="${i}">확인</button></td></tr>`).join(''):'<tr><td class="sub">미기록 예약이 없습니다.</td></tr>';
+  $('uHelp').textContent='정지 기준은 미기록 '+S.limits.missed+'회 또는 미사용 '+S.limits.noshow+'회이며, 기준에 이르면 빨간색으로 표시됩니다. 자동으로 정지되지 않습니다. 정지하면 횟수는 0부터 다시 셉니다.';$('tPend').innerHTML=S.pending.length?S.pending.map(r=>`<tr><td>${md(r.date)} (${wd(r.date)}) ${hh(r.start)}~${hh(r.end)}</td><td>${esc(r.name)} / ${esc(r.advisor)}</td><td>${esc(r.sample)}</td><td><button data-p="${esc(r.rid)}">보기</button></td></tr>`).join(''):'<tr><td class="sub">대기 중인 예약이 없습니다.</td></tr>'}
+$('tMiss').onclick=e=>{const b=e.target.closest('[data-m]');if(b)detail(S.missed[b.dataset.m])};
+$('tPend').onclick=e=>{const b=e.target.closest('[data-p]');if(b)detail(S.pending.find(r=>r.rid===b.dataset.p))};
+async function users(){const all=await call('users'),u=all.filter(x=>x.active!=='P'),w=all.filter(x=>x.active==='P');
+  $('tJoin').innerHTML=w.length?'<tr><th>ID</th><th>이름</th><th>지도교수</th><th></th></tr>'+w.map(x=>`<tr><td class="mono">${esc(x.id)}</td><td>${esc(x.name)}</td><td><input value="${esc(x.advisor)}" maxlength="40" aria-label="지도교수" style="min-width:110px"></td><td><button class="pri" data-ok="${esc(x.id)}">승인</button> <button class="bad" data-no="${esc(x.id)}">거절</button></td></tr>`).join(''):'<tr><td class="sub">대기 중인 가입 신청이 없습니다.</td></tr>';
+  $('tUsers').innerHTML='<tr><th>ID</th><th>이름</th><th>지도교수</th><th>미기록</th><th>미사용</th><th>상태</th><th></th></tr>'+u.map(x=>`<tr><td class="mono">${esc(x.id)}</td><td>${esc(x.name)}</td><td>${esc(x.advisor)}</td>${['missed','noshow'].map(k=>`<td class="${x.role!=='admin'&&x.counts[k]>=S.limits[k]?'over':''}">${x.role==='admin'?'':x.counts[k]+'회'}</td>`).join('')}<td>${x.active!=='Y'?'중지됨':x.suspendedUntil>=S.now.date?'정지 ~'+esc(x.suspendedUntil):'사용 중'}</td><td>${x.id===S.me.id?'':`<button data-s="${esc(x.id)}" data-u="${x.suspendedUntil>=S.now.date?'':1}">${x.suspendedUntil>=S.now.date?'정지 해제':'1개월 정지'}</button> ${x.counts.missed+x.counts.noshow?`<button data-c="${esc(x.id)}">횟수 초기화</button> `:''}<button data-r="${esc(x.id)}">새 비밀번호</button> <button data-a="${esc(x.id)}" data-v="${x.active==='Y'?'':1}">${x.active==='Y'?'계정 중지':'다시 사용'}</button>`}</td></tr>`).join('');
+  $('lab').innerHTML=[...new Set(u.filter(x=>x.role!=='admin').map(x=>x.advisor))].map(a=>`<option>${esc(a)}</option>`).join('')}
+function creds(l){open_(`<h2>전달할 계정</h2><div class="sub">비밀번호는 지금만 볼 수 있습니다. 복사해서 학생에게 전달하세요.</div><textarea id="cT" class="mono" rows="${Math.min(12,l.length+1)}" readonly style="margin-top:10px" aria-label="계정 목록">${esc(l.map(u=>`${u.name} (${u.advisor}) | ID: ${u.id} | 비밀번호: ${u.pw}`).join('\n'))}</textarea><div class="acts"><button id="cC">모두 선택 후 복사</button><button class="pri" data-x>닫기</button></div>`);
+  $('cC').onclick=()=>{$('cT').select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}$('cC').textContent=ok?'복사됨':'Ctrl+C로 복사하세요'}}
+$('bAdd').onclick=()=>run($('bAdd'),async()=>{const l=await call('addUsers',{text:$('addText').value});$('addText').value='';creds(l);await users()});
+$('tUsers').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(!b.dataset.sure){b.dataset.sure=1;const t=b.textContent;b.textContent='확인: '+t;setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=t}},4000);return}
+  run(b,async()=>{if(b.dataset.r)creds([await call('resetPw',{id:b.dataset.r})]);else if(b.dataset.s)await call('suspendUser',{id:b.dataset.s,until:b.dataset.u?add(S.now.date,30):''});else if(b.dataset.c)await call('resetCount',{id:b.dataset.c});else await call('setActive',{id:b.dataset.a,active:!!b.dataset.v});if(b.dataset.s||b.dataset.c){await load();pend()}await users()})};
+$('tJoin').onclick=e=>{const b=e.target.closest('button');if(!b)return;const no=b.dataset.no;
+  if(no&&!b.dataset.sure){b.dataset.sure=1;b.textContent='확인: 거절';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='거절'}},4000);return}
+  run(b,async()=>{if(no)await call('rejectUser',{id:no});else await call('approveUser',{id:b.dataset.ok,advisor:b.closest('tr').querySelector('input').value});toast(no?'가입 신청을 거절했습니다.':'가입을 승인했습니다.');await load();await users()})};
+const sus=(b,u)=>run(b,async()=>{if(u===''&&b.id==='bSus')throw new Error('정지 종료일을 선택하세요.');await call('suspendLab',{advisor:$('lab').value,until:u});toast(u?$('lab').value+' 연구실을 '+u+'까지 정지했습니다.':'정지를 해제했습니다.');await users()});
+$('bSus').onclick=()=>sus($('bSus'),$('until').value);$('bFree').onclick=()=>sus($('bFree'),'');
+$('needApproval').onchange=()=>run($('needApproval'),async()=>{const v=$('needApproval').value;try{await call('saveSettings',{...S.settings,needApproval:v})}catch(e){$('needApproval').value=S.settings.needApproval;throw e}await load();pend();toast(v==='Y'?'이제 관리자가 승인해야 예약이 확정됩니다.':'이제 예약하면 바로 확정됩니다.')});
+$('fSet').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{const p={notice:$('sNotice').value};for(const k of['openHour','closeHour','maxHours','daysAhead','needApproval'])p[k]=$(k).value;await call('saveSettings',p);await load();toast('저장했습니다.')})};
+call('info').then(r=>{$('lnotice').textContent=[r.notice,r.policy].filter(Boolean).join('\n');$('lnotice').hidden=false}).catch(()=>{});
+try{token=sessionStorage.getItem('xrd')||''}catch(e){}
+if(token)enter().catch(()=>out());
+</script></body></html>
