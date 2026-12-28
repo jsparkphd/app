@@ -251,7 +251,7 @@ label.f textarea{min-height:76px;resize:vertical}
 .foot a{color:inherit}
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.26 · Updated 2026-12-28<br>Energy Conversion Materials Lab<br>Developer: 박종성 (Jongsung Park) · <a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a></footer>
+<footer class="foot">ECML Specimen Camera · Version 1.27 · Updated 2026-12-28<br>Energy Conversion Materials Lab<br>Developer: 박종성 (Jongsung Park) · <a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a></footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -454,7 +454,7 @@ function matchRotation(bmp,ref){
     for(let z=1;z<=4.01;z*=1.04){const sc=score(k,z);if(sc>bs){bs=sc;best={k,z}}}
   }
   for(let z=best.z/1.04;z<=best.z*1.04;z*=1.005){const sc=score(best.k,z);if(sc>bs){bs=sc;best={k:best.k,z}}}
-  return best;
+  best.score=bs;return best;
 }
 // grayscale fingerprint of the live video at the shutter moment
 function videoRef(){
@@ -744,21 +744,31 @@ $('shutter').addEventListener('click',async()=>{
   busy=true;holdShot=true;$('shutter').disabled=true;shot=new Date();
   const f=$('flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')));
   const A=aspect(),dz=digi();
-  // backup: the live frame at this moment
-  const g=geom(vw,vh),c=document.createElement('canvas');c.width=Math.round(g.cw);c.height=Math.round(g.ch);renderFrame(c.getContext('2d'),c.width,c.height);
+  // The live frame is exactly what the screen shows. Take it at the size that will be saved
+  // (e.g. 1600×1200 out of a 4K camera frame), so framing always matches the screen.
+  const g=geom(vw,vh),rv=$('res').value,Lc=Math.max(g.cw,g.ch);
+  const want=rv==='0'?Lc:rv[0]==='L'?+rv.slice(1):(+rv)*Math.max(A,1/A);
+  const k=Math.min(1,want/Lc),c=document.createElement('canvas');c.width=Math.round(g.cw*k);c.height=Math.round(g.ch*k);
+  renderFrame(c.getContext('2d'),c.width,c.height);
   live=false;cancelAnimationFrame(raf);
   $('meta').textContent='Taking photo…';
   let out=c;src='video frame';
-  const ref=videoRef(),stillP=takeStill(),enhP=enhanceFrames(c);
-  const bmp=await stillP;
-  if(bmp&&bmp.width*bmp.height>=vw*vh*0.9){
-    const m=matchRotation(bmp,ref),rot=(m.k+S.rot)%4,pz=m.z*dz,gp=geom(bmp.width,bmp.height,rot,A);
-    const p=document.createElement('canvas');p.width=Math.round(gp.cw/pz);p.height=Math.round(gp.ch/pz);
-    renderSrc(p.getContext('2d'),p.width,p.height,bmp,bmp.width,bmp.height,rot,A,pz);
-    out=p;src='photo mode';
-  }else{
-    out=await enhP;src='video frame (enhanced)';
+  const enhP=enhanceFrames(c);
+  // the camera's photo mode is used only when the video is too small for the chosen size,
+  // and only if its framing can be matched to the screen with confidence
+  if(Lc<want*0.98){
+    const ref=videoRef(),bmp=await takeStill();
+    if(bmp&&bmp.width*bmp.height>=vw*vh*0.9){
+      const m=matchRotation(bmp,ref);
+      if(m.score>0.9){
+        const rot=(m.k+S.rot)%4,pz=m.z*dz,gp=geom(bmp.width,bmp.height,rot,A);
+        const p=document.createElement('canvas');p.width=Math.round(gp.cw/pz);p.height=Math.round(gp.ch/pz);
+        renderSrc(p.getContext('2d'),p.width,p.height,bmp,bmp.width,bmp.height,rot,A,pz);
+        out=p;src='photo mode';
+      }
+    }
   }
+  if(out===c){out=await enhP;src='live view (enhanced)'}
   img=out;busy=false;$('shutter').disabled=false;
   setMode('shot');draw();
 });
@@ -894,7 +904,7 @@ function buildExif(d,g){
   const tz=-d.getTimezoneOffset(),off=(tz>=0?'+':'-')+p2(Math.floor(Math.abs(tz)/60))+':'+p2(Math.abs(tz)%60);
   const A=s=>({t:2,b:[...enc.encode(s),0]}),L=n=>({t:4,n:[n]}),R=a=>({t:5,r:a}),B=a=>({t:1,b:a}),U=a=>({t:7,b:a});
   const nm=$('who').value.trim(),note=$('note').value.trim();
-  const ifd0=[[0x0131,A('ECML Specimen Camera 1.26')],[0x0132,A(dt)],[0x8769,L(0)]];
+  const ifd0=[[0x0131,A('ECML Specimen Camera 1.27')],[0x0132,A(dt)],[0x8769,L(0)]];
   {const art=[$('head').value.trim(),nm].filter(Boolean).join('-');if(art)ifd0.push([0x013B,A(art)])}
   if(note)ifd0.push([0x010E,A(note)]);
   const exif=[[0x9000,U([48,50,51,50])],[0x9003,A(dt)],[0x9004,A(dt)],[0x9010,A(off)],[0x9011,A(off)],[0x9012,A(off)]];
