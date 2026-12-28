@@ -47,7 +47,8 @@ body.busy{cursor:progress}body.busy::before{content:'';position:fixed;z-index:20
 @media(max-width:720px){.wrap{padding:12px}.key{margin-left:0;width:100%}
 #days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px}#days button{padding:4px 0;font-size:13px;line-height:1.35}#days button[aria-pressed=true]{background:var(--main);color:#fff}
 #grid [data-d]{display:none}#grid [data-d].on{display:table-cell}#grid td.free button{color:var(--sub)}
-#month td{height:62px;padding:2px}#month .ev,#month .more{display:none}#month .cnt{display:block;padding:2px;text-align:center;color:var(--main);font-weight:600}#month .dn{margin:0 auto;padding:2px 6px}}
+#month td{height:62px;padding:2px 1px}#month .ev,#month .more{display:none}#month .cnt{display:flex;justify-content:center;gap:2px;margin-top:2px;padding:1px;letter-spacing:-.3px;border-radius:3px;background:var(--other);font-size:11px;line-height:1.4;font-weight:600;white-space:nowrap}#month .cnt i{font-style:normal;font-weight:400;overflow:hidden;text-overflow:ellipsis}#month .dn{margin:0 auto;padding:2px 6px}}
+@media(max-width:385px){.wrap{padding:12px 8px}#month .cnt{font-size:10.5px;letter-spacing:-.5px;gap:1px}}
 </style></head><body>
 <div class="wrap" id="login"><form class="card" id="fLogin">
 <h1>XRD 예약</h1><div class="sub">명지대 신소재공학과 차세대과학관 · Rigaku MiniFlex 600</div>
@@ -126,13 +127,15 @@ function draw(){const m=S.me,s=S.settings;
     else{const no=d<S.now.date||(d===S.now.date&&t<S.now.hour)||d>add(S.now.date,s.daysAhead)||t<s.openHour||t>=s.closeHour;
       h+=no?`<td data-d class="past${on(d)}"></td>`:`<td data-d class="free${on(d)}"><button data-new="${d}|${t}" aria-label="${md(d)} ${hh(t)} 예약">+ 예약</button></td>`}}h+='</tr>'}
   $('grid').innerHTML=h+'</tbody>'}
+// 휴대폰 월간 보기용: 지도교수별 건수(많은 순). 지도교수가 없는 관리자 예약은 이름으로 표시
+const byAdv=l=>{const m=new Map;l.forEach(r=>{const a=r.advisor||r.name;m.set(a,(m.get(a)||0)+1)});return[...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko'))};
 function drawMonth(){$('range').textContent=ym.slice(0,4)+'년 '+ +ym.slice(5)+'월';
   let ds=[...Array(42)].map((_,i)=>add(monday(ym+'-01'),i));while(ds[ds.length-7].slice(0,7)>ym)ds=ds.slice(0,-7);
   let h='<thead><tr>'+[...W].map(w=>`<th>${w}</th>`).join('')+'</tr></thead><tbody>';
   ds.forEach((d,i)=>{const l=S.list.filter(r=>r.date===d).sort((a,b)=>a.start-b.start),n=l.length>4?3:4;
     h+=(i%7?'':'<tr>')+`<td data-go="${d}" class="${d.slice(0,7)!==ym?'out':''}${d===S.now.date?' today':''}"><button class="dn" aria-label="${md(d)} 주간 보기, 예약 ${l.length}건">${+d.slice(8)}</button>`
     +l.slice(0,n).map(r=>`<button class="ev ${r.status==='pending'?'pending':r.mine?'mine':''}" data-rid="${esc(r.rid)}" title="${r.start}~${r.end}시 ${esc(r.name)} (${esc(r.advisor)})">${r.start}~${r.end} ${esc(r.name)}</button>`).join('')
-    +(l.length>n?`<button class="more">+${l.length-n}건 더 보기</button>`:'')+(l.length?`<span class="cnt">${l.length}건</span>`:'')+'</td>'+(i%7===6?'</tr>':'')});
+    +(l.length>n?`<button class="more">+${l.length-n}건 더 보기</button>`:'')+byAdv(l).map(([a,c])=>`<span class="cnt"><i>${esc(a)}</i> ${c}</span>`).join('')+'</td>'+(i%7===6?'</tr>':'')});
   $('month').innerHTML=h+'</tbody>'}
 // 화면 위치를 바꾸고, 불러오기에 실패하면 원래대로 되돌림
 const move=fn=>run(null,async()=>{const old=[view,ym,mon,day];fn();try{await load()}catch(e){[view,ym,mon,day]=old;if(S)draw();throw e}});
