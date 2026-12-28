@@ -251,7 +251,7 @@ label.f textarea{min-height:76px;resize:vertical}
 .foot a{color:inherit}
 .foot{max-width:1100px;margin:16px auto 0;padding:8px 8px calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--mute)}
 </style>
-<footer class="foot">ECML Specimen Camera · Version 1.27 · Updated 2026-12-28<br>Energy Conversion Materials Lab<br>Developer: 박종성 (Jongsung Park) · <a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a></footer>
+<footer class="foot">ECML Specimen Camera · Version 1.28 · Updated 2026-12-28<br>Energy Conversion Materials Lab<br>Developer: 박종성 (Jongsung Park) · <a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a></footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet">
   <img id="sheetImg" alt="Stamped photo to save">
@@ -417,7 +417,7 @@ function geom(vw,vh,rot=S.rot,A=aspect()){
 // draw a source (video or photo) rotated, centre-cropped to the frame, zoomed
 function renderSrc(x,W,H,src,sw,sh,rot,A,dz){
   const g=geom(sw,sh,rot,A),s=W/g.cw*dz;
-  x.save();x.translate(W/2,H/2);x.scale(s,s);x.rotate(rot*Math.PI/2);x.drawImage(src,-sw/2,-sh/2,sw,sh);x.restore();
+  x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.translate(W/2,H/2);x.scale(s,s);x.rotate(rot*Math.PI/2);x.drawImage(src,-sw/2,-sh/2,sw,sh);x.restore();
 }
 function renderFrame(x,W,H){
   renderSrc(x,W,H,video,video.videoWidth,video.videoHeight,S.rot,aspect(),digi());
@@ -567,26 +567,26 @@ $('rotL').addEventListener('click',()=>{S.rot=(S.rot+1)%4;persist();info()});
 
 
 // average several live frames to cut video noise, then sharpen lightly
+// No frame averaging (it smears when the hand moves). Instead take a few frames right after
+// the tap and keep the sharpest one, so a shaky moment is skipped.
+function sharpness(cv){
+  const w=320,h=Math.max(1,Math.round(320*cv.height/cv.width)),t=document.createElement('canvas');t.width=w;t.height=h;
+  const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,g=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++)g[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;
+  let sum=0,sq=0,n=0;
+  for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const i=y*w+xx,l=4*g[i]-g[i-1]-g[i+1]-g[i-w]-g[i+w];sum+=l;sq+=l*l;n++}
+  const m=sum/n;return sq/n-m*m;
+}
 async function enhanceFrames(first){
-  const W=first.width,H=first.height,N=5;
-  if(!live&&!stream)return first;
-  const acc=new Float32Array(W*H*4),tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;
-  const tx=tmp.getContext('2d',{willReadFrequently:true});
-  let n=0;
-  const add=cv=>{const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data;for(let i=0;i<d.length;i++)acc[i]+=d[i];n++};
-  add(first);
-  for(let k=1;k<N&&stream;k++){
-    await new Promise(r=>{setTimeout(r,120);if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(()=>r())});
-    renderFrame(tx,W,H);add(tmp);
+  if(!stream)return first;
+  const W=first.width,H=first.height;let best=first,bs=sharpness(first);
+  for(let k=0;k<4&&stream;k++){
+    await new Promise(r=>{setTimeout(r,90);if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(()=>r())});
+    const c=document.createElement('canvas');c.width=W;c.height=H;renderFrame(c.getContext('2d'),W,H);
+    const sc=sharpness(c);if(sc>bs){bs=sc;best=c}
   }
-  const out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d');
-  const id=ox.createImageData(W,H),o=id.data;
-  for(let i=0;i<o.length;i++)o[i]=acc[i]/n;
-  // unsharp: 3x3 kernel, mild
-  const src=new Uint8ClampedArray(o),a=0.6;
-  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=(y*W+x)*4;for(let c=0;c<3;c++){const v=src[i+c],b=(src[i+c-4]+src[i+c+4]+src[i+c-W*4]+src[i+c+W*4])/4;o[i+c]=v+a*(v-b)}}
-  ox.putImageData(id,0,0);
-  return out;
+  return best;
 }
 /* ---------- video recording ---------- */
 var rec=null,pendingVideo=null,wl=null;
@@ -768,7 +768,7 @@ $('shutter').addEventListener('click',async()=>{
       }
     }
   }
-  if(out===c){out=await enhP;src='live view (enhanced)'}
+  if(out===c){out=await enhP;src='live view (sharpest frame)'}
   img=out;busy=false;$('shutter').disabled=false;
   setMode('shot');draw();
 });
@@ -904,7 +904,7 @@ function buildExif(d,g){
   const tz=-d.getTimezoneOffset(),off=(tz>=0?'+':'-')+p2(Math.floor(Math.abs(tz)/60))+':'+p2(Math.abs(tz)%60);
   const A=s=>({t:2,b:[...enc.encode(s),0]}),L=n=>({t:4,n:[n]}),R=a=>({t:5,r:a}),B=a=>({t:1,b:a}),U=a=>({t:7,b:a});
   const nm=$('who').value.trim(),note=$('note').value.trim();
-  const ifd0=[[0x0131,A('ECML Specimen Camera 1.27')],[0x0132,A(dt)],[0x8769,L(0)]];
+  const ifd0=[[0x0131,A('ECML Specimen Camera 1.28')],[0x0132,A(dt)],[0x8769,L(0)]];
   {const art=[$('head').value.trim(),nm].filter(Boolean).join('-');if(art)ifd0.push([0x013B,A(art)])}
   if(note)ifd0.push([0x010E,A(note)]);
   const exif=[[0x9000,U([48,50,51,50])],[0x9003,A(dt)],[0x9004,A(dt)],[0x9010,A(off)],[0x9011,A(off)],[0x9012,A(off)]];
