@@ -92,6 +92,13 @@
         .btn.line:hover {
             background-color: #fff1f0;
         }
+        .btn.line.blue {
+            color: #0969da;
+            border-color: #0969da;
+        }
+        .btn.line.blue:hover {
+            background-color: #eef6ff;
+        }
         .tip {
             margin: 12px 0 0;
             font-size: 0.8rem;
@@ -139,7 +146,11 @@
         <div class="app">
             <h2>XRD Graph</h2>
             <p>Plot, normalize and stack XRD data, list d-spacings, and export to text.<br>(XRD 그래프, Kα2 제거, 피크 d 값 정리, 텍스트 저장)</p>
-            <a href="xrd-graph/" class="btn">Open XRD Graph</a>
+            <div class="pair">
+                <a href="xrd-graph/index.html" download="XRD-graph.html" class="btn line blue">Download</a>
+                <a href="xrd-graph/" class="btn">Open XRD Graph</a>
+            </div>
+            <p class="tip">Download the HTML file and open it in a browser to use it offline.<br>(HTML 파일을 받아 브라우저로 열면 인터넷 없이 쓸 수 있습니다.)</p>
         </div>
 
         <div class="footer">
