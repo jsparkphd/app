@@ -19,7 +19,7 @@ h1{font-size:21px;margin:0}h2{font-size:18px;margin:0 0 8px}.sub{color:var(--sub
 .err{color:var(--red);font-size:14px;min-height:21px;margin-top:10px}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center}header .sp{flex:1}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}.bar b{font-size:17px;margin:0 6px}
-.key{display:flex;gap:14px;font-size:13px;color:var(--sub);margin-left:auto}.key i{display:inline-block;width:13px;height:13px;border-radius:3px;border:1px solid #b9c5d1;vertical-align:-2px;margin-right:5px}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--sub);margin-left:auto}.key i{display:inline-block;width:13px;height:13px;border-radius:3px;border:1px solid #b9c5d1;vertical-align:-2px;margin-right:5px}
 table{width:100%;border-collapse:collapse}
 #grid{table-layout:fixed;background:#fff;border:1px solid var(--line)}
 #grid th,#grid td{border:1px solid var(--line);padding:0;height:44px}
@@ -32,6 +32,7 @@ table{width:100%;border-collapse:collapse}
 #grid td.mine button{background:var(--mine);border-color:#062f54;border-left-color:#7cc0f5;color:#fff}
 #grid td.pending button{background:repeating-linear-gradient(135deg,#fff3d1 0 8px,#ffe9b0 8px 16px);border-color:#d19a2a;border-left-color:#a86f00;color:#4c3500}
 .seg{display:flex}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;margin-left:-1px}.seg button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+.real{position:absolute;right:4px;width:15px;z-index:2;pointer-events:none;background:rgba(38,166,91,.82);border:2px solid #0d6b36;border-radius:4px}#grid td.act button{padding-right:20px;white-space:nowrap;text-overflow:ellipsis}#grid td.act b{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 #month{table-layout:fixed;background:#fff}#month th{border:1px solid var(--line);background:#eaf0f5;font-size:14px;height:34px}#month td{border:1px solid var(--line);height:112px;vertical-align:top;padding:4px;cursor:pointer}#month td:hover{background:#eef6fc}#month td.out{background:#f3f5f7}#month td.out .dn{color:#93a1af}
 #month button{display:block;width:100%;min-height:0;border:0;background:none;padding:2px 5px;font-size:12.5px;line-height:1.35;text-align:left;border-radius:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#month .dn{width:auto;font-size:14px;font-weight:600;margin-bottom:2px}#month .today .dn{background:var(--main);color:#fff}
 #month .ev{margin-top:2px;border-left:4px solid #56708a;background:var(--other)}#month .ev.mine{background:var(--mine);border-left-color:#7cc0f5;color:#fff}#month .ev.pending{background:#ffe9b0;border-left-color:#a86f00;color:#4c3500}#month .more{color:var(--main);font-weight:600}#month .cnt{display:none}
@@ -63,7 +64,7 @@ body.busy{cursor:progress}body.busy::before{content:'';position:fixed;z-index:20
 <button id="bAdmin" hidden>관리</button><button id="bPw">내 정보</button><button id="bOut">로그아웃</button></header>
 <div id="vCal"><div class="todo" id="todo" hidden></div><div class="notice" id="notice"></div>
 <div class="bar"><div class="seg"><button id="vW" aria-pressed="true">주간</button><button id="vM" aria-pressed="false">월간</button></div><button id="prev" aria-label="이전">‹</button><button id="today">이번 주</button><button id="next" aria-label="다음">›</button><b id="range"></b>
-<div class="key"><span><i></i>빈 시간</span><span><i style="background:var(--mine)"></i>내 예약</span><span><i style="background:var(--other)"></i>다른 예약</span><span><i style="background:#ffe9b0"></i>승인 대기</span></div></div>
+<div class="key"><span><i></i>빈 시간</span><span><i style="background:var(--mine)"></i>내 예약</span><span><i style="background:var(--other)"></i>다른 예약</span><span><i style="background:#ffe9b0"></i>승인 대기</span><span id="kReal" hidden><i style="background:#26a65b;border-color:#0d6b36"></i>실제 측정</span></div></div>
 <div id="days"></div><table id="grid"></table><table id="month" hidden></table></div>
 <div id="vAdm" hidden>
 <section class="adm card"><h2>예약 확정 방식</h2><select id="needApproval" aria-label="예약 확정 방식"><option value="N">승인 없이 바로 확정</option><option value="Y">관리자 승인 후 확정</option></select><div class="sub" style="margin-top:8px">바꾸면 바로 저장되고, 이후 새 예약부터 적용됩니다. 이미 승인 대기 중인 예약은 아래에서 승인하거나 거절하세요.</div></section>
@@ -110,22 +111,24 @@ async function load(){const k=++seq,r=await call('week',view==='m'?{from:monday(
 $('fLogin').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{const r=await call('login',{id:$('lid').value,pw:$('lpw').value});token=r.token;keep(token);await enter()},$('lerr'))};
 // 예약 표시 이름: 지도교수(사용자). 지도교수가 없는 관리자 예약은 이름만
 const who=r=>r.advisor?r.advisor+'('+r.name+')':r.name;
+// 관리자 주간 보기: 실제 측정 시간대(시 단위 소수). 기록이 없거나 미사용이면 null
+const real=r=>{if(S.me.role!=='admin'||!r.actualStart||r.state==='noshow')return null;const f=v=>+v.slice(0,2)+v.slice(3)/60;return[f(r.actualStart),f(r.actualEnd)]};
 function draw(){const m=S.me,s=S.settings;
   $('who').textContent=m.name+(m.advisor?' · '+m.advisor+' 교수 연구실':'')+(m.suspendedUntil&&m.suspendedUntil>=S.now.date?' · 사용 정지 ('+m.suspendedUntil+'까지)':'');
   $('bAdmin').hidden=m.role!=='admin';$('bAdmin').textContent=adm?'예약표':'관리'+((S.pending||[]).length+(S.newUsers||0)?' ('+((S.pending||[]).length+(S.newUsers||0))+')':'');
   $('notice').textContent=[s.notice,S.policy].filter(Boolean).join('\n');
   $('todo').hidden=!S.todo.length;$('todo').innerHTML=S.todo.length?'<b>측정 기록이 필요합니다.</b> 측정이 끝나면 눌러서 기록하세요. '+S.todo.map((r,i)=>`<button data-t="${i}">${md(r.date)} ${hh(r.start)}~${hh(r.end)} 기록</button>`).join(''):'';
-  const M=view==='m';$('vW').setAttribute('aria-pressed',!M);$('vM').setAttribute('aria-pressed',M);$('today').textContent=M?'이번 달':'이번 주';$('month').hidden=!M;$('grid').hidden=M;$('days').hidden=M;if(M)return drawMonth();
+  const M=view==='m';$('vW').setAttribute('aria-pressed',!M);$('vM').setAttribute('aria-pressed',M);$('today').textContent=M?'이번 달':'이번 주';$('month').hidden=!M;$('grid').hidden=M;$('days').hidden=M;$('kReal').hidden=M||m.role!=='admin';if(M)return drawMonth();
   $('range').textContent=mon.slice(0,4)+'년 '+md(mon)+' ~ '+md(add(mon,6));
   const ds=[...Array(7)].map((_,i)=>add(mon,i)),on=d=>d===day?' on':'';
   $('days').innerHTML=ds.map(d=>`<button data-day="${d}" aria-pressed="${d===day}">${wd(d)}<br>${+d.slice(8)}</button>`).join('');
   // 설정한 운영 시간 밖의 기존 예약도 보이도록 표시 범위를 넓힘
-  const lo=Math.min(s.openHour,...S.list.map(r=>r.start)),hi=Math.max(s.closeHour,...S.list.map(r=>r.end));
+  const lo=Math.min(s.openHour,...S.list.map(r=>Math.min(r.start,Math.floor((real(r)||[r.start])[0])))),hi=Math.max(s.closeHour,...S.list.map(r=>Math.max(r.end,Math.ceil((real(r)||[0,r.end])[1]))));
   let h='<thead><tr><th class="h">시각</th>'+ds.map(d=>`<th data-d class="${d===S.now.date?'today':''}${on(d)}">${md(d)} (${wd(d)})</th>`).join('')+'</tr></thead><tbody>';
   for(let t=lo;t<hi;t++){h+=`<tr><th class="h">${hh(t)}</th>`;for(const d of ds){
     const r=S.list.find(r=>r.date===d&&r.start<=t&&r.end>t);
-    if(r){if(r.start===t){const c=r.status==='pending'?'pending':r.mine?'mine':'other';
-      h+=`<td data-d rowspan="${r.end-r.start}" class="${c}${on(d)}"><button data-rid="${esc(r.rid)}"><b>${esc(who(r))}</b><br>${r.start}~${r.end}시${r.status==='pending'?' · 승인 대기':r.state?' · '+ST[r.state]:''}</button></td>`}}
+    if(r){if(r.start===t){const c=r.status==='pending'?'pending':r.mine?'mine':'other',a=real(r),n=r.end-r.start;
+      h+=`<td data-d rowspan="${r.end-r.start}" class="${c}${a?' act':''}${on(d)}"><button data-rid="${esc(r.rid)}"${a?` title="예약 ${hh(r.start)}~${hh(r.end)} / 실제 ${r.actualStart}~${r.actualEnd}"`:''}><b>${esc(who(r))}</b><br>${a?(n>1?`예약 ${r.start}~${r.end}시<br>`:'')+`실제 ${r.actualStart}~${r.actualEnd}`:r.start+'~'+r.end+'시'+(r.status==='pending'?' · 승인 대기':r.state?' · '+ST[r.state]:'')}</button>${a?`<div class="real" style="top:${(a[0]-r.start)/n*100}%;height:${Math.max((a[1]-a[0])/n*100,8/n)}%"></div>`:''}</td>`}}
     else{const no=d<S.now.date||(d===S.now.date&&t<S.now.hour)||d>add(S.now.date,s.daysAhead)||t<s.openHour||t>=s.closeHour;
       h+=no?`<td data-d class="past${on(d)}"></td>`:`<td data-d class="free${on(d)}"><button data-new="${d}|${t}" aria-label="${md(d)} ${hh(t)} 예약">+ 예약</button></td>`}}h+='</tr>'}
   $('grid').innerHTML=h+'</tbody>'}
