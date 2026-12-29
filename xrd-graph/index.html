@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XRD Graph (XRD 그래프)</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#10131a;--sub:#535b68;--rule:#d5dae1;--field:#eef3f8;--blue:#0b4f8a;--red:#c1121f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+[hidden]{display:none!important}
+header{background:var(--blue);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+h1{font-size:23px;margin:0;line-height:1.2}header p{margin:0;font-size:14px;color:#dce8f3}
+h2{font-size:17px;margin:0}
+button,.file{font:inherit;font-weight:600;min-height:38px;padding:6px 14px;border:1px solid var(--blue);border-radius:6px;background:#fff;color:var(--blue);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.file:hover{background:var(--field)}button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--blue);color:#fff}button.main:hover{background:#083c69}
+:focus-visible,.file:focus-within{outline:3px solid #f0a202;outline-offset:1px}
+input[type=number],select{font:inherit;min-height:36px;padding:4px 8px;border:1px solid #98a2b0;border-radius:5px;background:#fff;color:var(--ink)}
+input[type=number]{width:84px}input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue);margin:0;flex:none}
+input[type=range]{width:100%;accent-color:var(--blue);margin:4px 0 0}
+.app{display:grid;grid-template-columns:310px minmax(0,1fr)}
+aside{background:var(--field);padding:16px}
+main{padding:16px 20px 40px}
+#drop{border:2px dashed var(--blue);border-radius:8px;background:#fff;padding:18px 12px;text-align:center}
+#drop p{margin:0 0 10px}.over #drop{background:#fff3cf;border-color:var(--red)}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#msg{color:var(--red);font-size:14px;white-space:pre-line;margin:8px 0 0}#msg:empty{display:none}
+#list{list-style:none;margin:12px 0 0;padding:0}
+#list li{display:grid;grid-template-columns:18px 28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+#list .nm{font-size:14px;line-height:1.3;overflow-wrap:anywhere;word-break:normal}
+#list input[type=color]{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer}
+#list .bt{display:flex}#list button{border:0;background:none;min-height:32px;padding:0 6px;font-size:15px}
+fieldset{border:0;border-top:1px solid #b9c5d2;margin:16px 0 0;padding:12px 0 0}
+fieldset{min-width:0}label.r{padding:4px 0;line-height:1.35}
+legend{font-weight:700;padding:0 8px 0 0}
+label.r{display:flex;align-items:center;gap:8px;min-height:36px}
+.k{display:flex;align-items:center;gap:8px;margin:4px 0;flex-wrap:wrap}
+.ko{font-weight:400;font-size:.92em}
+.h{font-size:13px;color:var(--sub);margin:2px 0 6px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.bar h2{margin-right:auto}
+#plot{position:relative;height:clamp(360px,62vh,680px);border:1px solid var(--rule)}
+#cv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
+#empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--sub);padding:20px;pointer-events:none}
+select{max-width:100%}#empty b{color:var(--ink);font-size:20px}
+#read{font-size:14px;color:var(--sub);min-height:44px;margin:6px 0 0;font-variant-numeric:tabular-nums}
+section{margin-top:28px}
+.tb{overflow:auto;border:1px solid var(--rule);max-height:440px}
+table{border-collapse:separate;border-spacing:0;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:0 12px;height:28px;text-align:right;white-space:nowrap;border-bottom:1px solid #e8ebef}
+th{position:sticky;top:0;background:var(--field);z-index:1;border-bottom:1px solid #98a2b0}
+#dt tr.sp td{height:auto;padding:0;border:0}
+#dBox{width:fit-content;max-width:100%}
+#dInfo{white-space:pre-line}
+#dt{table-layout:fixed;width:min-content}#dt th,#dt td{padding:0 6px}
+#dt th{white-space:normal;overflow-wrap:anywhere;word-break:normal;vertical-align:bottom;padding:4px 6px;font-size:12px;line-height:1.25}
+#dt td.x{background:#f8fafc;font-weight:600}#dt .x:not(:first-child){border-left:2px solid #98a2b0}
+#peaks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,390px),1fr));gap:20px;align-items:start}
+#peaks h3{font-size:15px;margin:0 0 6px;overflow-wrap:anywhere;word-break:normal;border-bottom:3px solid;padding-bottom:4px}
+#peaks table{width:100%}#peaks th,#peaks td{padding:0 8px}#peaks th{line-height:1.25;padding:4px 8px;vertical-align:bottom}#peaks button{border:0;background:none;min-height:26px;padding:0 6px;color:var(--sub)}
+#peaks .tb{max-height:380px}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}main{padding:16px 12px 40px}button,.file{min-height:44px}}
+</style>
+</head>
+<body>
+<header><h1>XRD Graph <span class="ko">(XRD 그래프)</span></h1><p>Your files are processed only in this browser and are never uploaded.<br><span class="ko">(측정 파일은 이 브라우저 안에서만 처리되며 서버로 전송되지 않습니다.)</span></p></header>
+<div class="app">
+<aside>
+  <div id="drop">
+    <p>Drop XRD files here<br><span class="ko">(XRD 파일을 여기에 끌어다 놓으세요)</span><br><span class="h">Several at once (여러 개 가능)<br>xy, txt, csv, ras, asc, dat<br>Rigaku and PANalytical detected automatically<br><span class="ko">(Rigaku, PANalytical 형식 자동 인식)</span></span></p>
+    <label class="file"><span>Choose files <span class="ko">(파일 선택)</span></span><input id="file" type="file" multiple></label>
+  </div>
+  <p id="msg" role="alert"></p>
+  <ul id="list"></ul>
+  <p class="h" id="listHint" hidden>Unticked files are left out of the graph, tables and exports.<br><span class="ko">(체크를 끄면 그래프, 표, 저장에서 모두 빠집니다.)</span></p>
+
+  <fieldset><legend>Data processing <span class="ko">(데이터 처리)</span></legend>
+    <div class="k"><span>2θ range <span class="ko">(범위)</span></span> <span class="k"><input id="x0" type="number" value="10" step="1" aria-label="Start 2θ (시작)"> – <input id="x1" type="number" value="80" step="1" aria-label="End 2θ (끝)">°</span></div>
+    <label class="r"><input id="norm" type="checkbox" checked><span>Normalize (baseline 0, highest peak 1)<br><span class="ko">(정규화: baseline 0, 최대 피크 1)</span></span></label>
+    <div class="k">Baseline <select id="bmode"><option value="curve">Curved background (곡선 배경)</option><option value="flat">Flat level (수평선)</option></select></div>
+    <div id="bwBox"><label for="bw">Baseline curve width <span class="ko">(곡선이 따라가는 폭)</span> <output id="bwO"></output></label><input id="bw" type="range" min="4" max="40" step="1" value="12">
+    <p class="h">Curved removes the background shape; Flat keeps it. Smaller values follow the background more closely. Turn off Normalize to see the baseline as a dashed line on the raw data.<br><span class="ko">(곡선은 배경 모양을 빼고, 수평선은 남깁니다. 폭이 작을수록 배경 굴곡을 더 따라갑니다. 정규화를 끄면 원자료 위에 baseline이 점선으로 보입니다.)</span></p></div>
+    <label class="r"><input id="clip" type="checkbox"><span>Set noise below baseline (negative values) to 0<br><span class="ko">(baseline 아래 음수 잡음을 0으로)</span></span></label>
+    <label class="r"><input id="ka2" type="checkbox"><span>Remove Kα2 (Cu target)<br><span class="ko">(Kα2 제거: Cu 타깃)</span></span></label>
+    <div class="k" id="rBox"><span>Kα2/Kα1 intensity ratio <span class="ko">(세기비)</span></span> <input id="ratio" type="number" min="0.3" max="0.6" step="0.01" value="0.5"></div>
+  </fieldset>
+
+  <fieldset><legend>Overlay <span class="ko">(겹쳐 그리기)</span></legend>
+    <label class="r"><input id="stack" type="checkbox"><span>Stack with vertical offset<br><span class="ko">(위로 띄워서 쌓기)</span></span></label>
+    <div class="k"><span>Offset <span class="ko">(간격)</span></span> <input id="gap" type="number" min="0" step="0.1" value="1.1"> <span class="h">Highest peak = 1 (최대 피크 높이 = 1)</span></div>
+    <label class="r"><input id="gapTab" type="checkbox"><span>Apply the offset to the data table too<br><span class="ko">(띄운 값을 데이터 표에도 반영)</span></span></label>
+  </fieldset>
+
+  <fieldset><legend>Peak search <span class="ko">(피크 찾기)</span></legend>
+    <label class="r"><input id="mark" type="checkbox" checked><span>Show peak positions on the graph<br><span class="ko">(그래프에 피크 위치 표시)</span></span></label>
+    <label for="sens">Minimum peak height <span class="ko">(최소 피크 높이)</span> <output id="sensO"></output></label><input id="sens" type="range" min="0.5" max="20" step="0.5" value="3">
+  </fieldset>
+</aside>
+
+<main>
+  <div class="bar"><h2>Diffraction pattern <span class="ko">(회절 패턴)</span></h2>
+    <button id="back" disabled>Previous zoom (이전 확대)</button><button id="full" disabled>Full view (전체 보기)</button><button id="png" disabled>Save image, PNG (그림 저장)</button></div>
+  <div id="plot"><canvas id="cv" aria-label="XRD diffraction pattern (회절 패턴 그래프)"></canvas><div id="empty"><b>Drop XRD files to draw the graph<br><span class="ko">(XRD 파일을 끌어다 놓으면 그래프가 그려집니다)</span></b><span>Anywhere on this page works<br><span class="ko">(이 화면 어디에 놓아도 됩니다)</span></span></div></div>
+  <p id="read">Drag over an area to zoom in. Double-click for the full view. Shift+click to add a peak at that position.<br><span class="ko">(그래프에서 영역을 끌면 확대되고, 더블클릭하면 전체 보기로 돌아갑니다. Shift+클릭하면 그 위치를 피크로 추가합니다.)</span></p>
+
+  <section><div class="bar"><h2>Processed data <span class="ko">(처리된 데이터)</span></h2><button id="dCopy" disabled>Copy (복사)</button><button id="dSave" class="main" disabled>Save as text, tab-separated (텍스트로 저장)</button></div>
+    <label class="r"><input id="withRaw" type="checkbox"><span>Include raw intensity columns (raw, then processed, for each file)<br><span class="ko">(원자료 세기 열도 함께 넣기: 파일마다 raw, 처리된 값 순서)</span></span></label>
+    <p class="h" id="dInfo"></p>
+    <div class="tb" id="dBox" tabindex="0" hidden><table id="dt"><colgroup></colgroup><thead></thead><tbody></tbody></table></div></section>
+
+  <section><div class="bar"><h2>Peak positions and d-spacing <span class="ko">(피크 위치와 d 값)</span></h2><button id="pBack" hidden>Restore deleted peaks (지운 피크 되돌리기)</button><button id="pCopy" disabled>Copy (복사)</button><button id="pSave" class="main" disabled>Save as text, tab-separated (텍스트로 저장)</button></div>
+    <p class="h">d = λ / (2 sin θ), λ = 1.540593 Å (Cu Kα1). Peak positions always come from the Kα2-stripped curve, whatever the Kα2 setting. Humps wider than 3° (amorphous) are skipped.<br><span class="ko">(피크 위치는 Kα2 제거 설정과 관계없이 항상 Kα2를 뺀 곡선에서 구합니다. 폭이 3°를 넘는 넓은 봉우리(비정질)는 제외합니다.)</span></p>
+    <div id="peaks"></div></section>
+</main>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i), L1=1.540593, L2=1.544414, RAD=Math.PI/180;
+const PAL=['#0b4f8a','#c1121f','#16805a','#c26a00','#6f3fa0','#0093ad','#8a5a44','#30343b','#d0569a','#6b7a00'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const dOf=t=>L1/(2*Math.sin(t/2*RAD));
+let files=[], seq=0, view=null, hist=[], table=null, drag=null;
+
+/* ---------- 파일 읽기 ---------- */
+function decode(buf){
+  const b=new Uint8Array(buf);
+  if(b[0]===0xFF&&b[1]===0xFE)return new TextDecoder('utf-16le').decode(buf);
+  if(b[0]===0xFE&&b[1]===0xFF)return new TextDecoder('utf-16be').decode(buf);
+  if(b.subarray(0,4000).includes(0)||(b[0]===0x50&&b[1]===0x4B))throw Error('Not a text file. Export it as xy, txt, csv or ras from the instrument software. (텍스트 파일이 아닙니다. 장비 프로그램에서 xy, txt, csv 또는 ras로 저장해 주세요.)');
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('euc-kr').decode(buf)}
+}
+function parse(text){
+  const raw=[],ras=/\*RAS_/.test(text); let target='',cx=0,cy=-1;
+  for(const ln of text.split(/\r\n|\r|\n/)){
+    const s=ln.trim(); if(!s)continue;
+    const m=s.match(/HW_XG_TARGET_NAME\s+"?(\w+)/)||s.match(/^"?Anode material"?\s*[,;\t]\s*"?(\w+)/i); if(m)target=m[1];
+    if(/^[*#;!'_\/]/.test(s))continue;
+    const c=s.split(/\s*[,;\t]\s*|\s+/).map(v=>v.replace(/"/g,''));
+    // 열 제목 줄이 있으면 (예: Angle, TimePerStep, Intensity, ESD) 제목으로 열을 찾음
+    const h=s.split(/\s*[,;\t]\s*/), a=h.findIndex(v=>/^"?(angle|2\s*-?\s*theta|2θ|pos)/i.test(v)), b=h.findIndex(v=>/intensity|counts|cps/i.test(v));
+    if(a>=0&&b>=0&&a!==b){cx=a;cy=b;raw.length=0;continue}
+    const v=c.map(q=>q===''?NaN:+q);
+    if(v.length>=2&&isFinite(v[0])&&isFinite(v[1]))raw.push(v);
+  }
+  // 제목이 없어도 네 열이고 둘째 열이 모두 같으면(측정 시간) 셋째 열이 세기
+  if(cy<0)cy=raw.length>1&&raw.every(v=>v.length>=4&&v[1]===raw[0][1])?2:1;
+  // RAS 형식의 세 번째 열은 감쇠 계수
+  const pts=raw.filter(v=>isFinite(v[cx])&&isFinite(v[cy])).map(v=>[v[cx],ras&&v.length===3&&v[2]>0?v[1]*v[2]:v[cy]]);
+  pts.sort((a,b)=>a[0]-b[0]);
+  const x=[],y=[];
+  for(const [a,b] of pts)if(!x.length||a-x[x.length-1]>1e-7){x.push(a);y.push(b)}
+  if(x.length<50)throw Error('Could not find 2θ and intensity columns. (2θ와 세기 열을 찾지 못했습니다.)');
+  return {x,y,target};
+}
+async function add(fl){
+  const bad=[];
+  for(const f of fl){
+    try{
+      const p=parse(decode(await f.arrayBuffer()));
+      const base=f.name.replace(/\.(xy|txt|csv|ras|asc|dat|xye|tsv)$/i,''); let name=base,k=2;
+      while(files.some(q=>q.name===name))name=`${base} (${k++})`;
+      const used=files.map(q=>q.color);
+      files.push({id:++seq,name,...p,on:true,cut:new Set(),add:[],color:PAL.find(c=>!used.includes(c))||`hsl(${seq*137%360} 65% 38%)`.replace(/hsl\((.+) 65% 38%\)/,(m,h)=>hex(+h))});
+      if(p.target&&p.target!=='Cu')bad.push(`${f.name}: The target is ${p.target}. d-spacing and Kα2 removal assume Cu, so they will be wrong. (타깃이 ${p.target}입니다. d 값과 Kα2 제거는 Cu 기준이라 맞지 않습니다.)`);
+    }catch(e){bad.push(`${f.name}: ${e.message}`)}
+  }
+  $('msg').textContent=bad.join('\n'); view=null;hist=[]; drawList(); update();
+}
+function hex(h){const f=n=>{const k=(n+h/30)%12;return Math.round(255*(.38-.247*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
+
+/* ---------- 계산 ---------- */
+// (W + λD'D) z = W y 를 푸는 오중대각 풀이
+function whittaker(y,w,lam){
+  const n=y.length,d=new Float64Array(n),e=new Float64Array(n),f=new Float64Array(n),z=new Float64Array(n);
+  for(let i=0;i<n;i++){
+    const a=w[i]+lam*((i<n-2?1:0)+(i>0&&i<n-1?4:0)+(i>1?1:0));
+    const b=i<n-1?lam*((i<n-2?-2:0)+(i>0?-2:0)):0, c=i<n-2?lam:0;
+    let di=a, ei=b, zi=w[i]*y[i];
+    if(i>0){di-=d[i-1]*e[i-1]*e[i-1];ei-=d[i-1]*e[i-1]*f[i-1];zi-=e[i-1]*z[i-1]}
+    if(i>1){di-=d[i-2]*f[i-2]*f[i-2];zi-=f[i-2]*z[i-2]}
+    d[i]=di;e[i]=ei/di;f[i]=c/di;z[i]=zi;
+  }
+  for(let i=n-1;i>=0;i--)z[i]=z[i]/d[i]-(i<n-1?e[i]*z[i+1]:0)-(i<n-2?f[i]*z[i+2]:0);
+  return z;
+}
+// arPLS: 피크의 가중치를 줄여 가며 배경만 맞춤 (Baek et al., Analyst 2015)
+function arpls(y,step,width){
+  const n=y.length,lam=Math.pow(width/step/(2*Math.PI),4); let w=new Float64Array(n).fill(1),z;
+  for(let it=0;it<60;it++){
+    z=whittaker(y,w,lam); let m=0,c=0,s=0;
+    for(let i=0;i<n;i++){const d=y[i]-z[i];if(d<0){m+=d;c++}} m/=c||1;
+    for(let i=0;i<n;i++){const d=y[i]-z[i];if(d<0)s+=(d-m)**2} s=Math.sqrt(s/(c||1))||1e-9;
+    let ch=0,t=0; const v=new Float64Array(n);
+    for(let i=0;i<n;i++){v[i]=1/(1+Math.exp(Math.min(500,2*(y[i]-z[i]-(2*s-m))/s)));ch+=(v[i]-w[i])**2;t+=w[i]*w[i]}
+    w=v; if(Math.sqrt(ch/t)<1e-3)break;
+  }
+  return z;
+}
+// Rachinger: I1(2θ) = I(2θ) − r·I1(2θ−Δ), 낮은 각도부터 차례로
+function stripKa2(x,s,r){
+  const n=x.length,o=new Float64Array(n); let j=0;
+  for(let i=0;i<n;i++){
+    const t=2/RAD*Math.asin(L1/L2*Math.sin(x[i]/2*RAD));
+    if(t<x[0]||i===0){o[i]=s[i]/(1+r);continue}
+    while(j<i-1&&x[j+1]<=t)j++;
+    const f=(t-x[j])/(x[j+1]-x[j]);
+    o[i]=j+1===i?(s[i]-r*(1-f)*o[j])/(1+r*f):s[i]-r*((1-f)*o[j]+f*o[j+1]);
+  }
+  return o;
+}
+// 2차 다항식 국소 맞춤 (Savitzky–Golay), h = 한쪽 점 수
+function smooth(y,h){
+  const n=y.length,o=new Float64Array(n);
+  for(let i=0;i<n;i++){
+    const k=Math.min(h,i,n-1-i); if(k<2){o[i]=y[i];continue}
+    let a=0,b=0; for(let q=-k;q<=k;q++){a+=(3*k*k+3*k-1-5*q*q)*y[i+q];b+=3*k*k+3*k-1-5*q*q} o[i]=a/b;
+  }
+  return o;
+}
+const median=a=>{const b=Float64Array.from(a).sort();return b[b.length>>1]};
+function findPeaks(x,s,step,pct){
+  const h=Math.max(2,Math.round(.08/step)),g=smooth(s,h),n=g.length;
+  let top=0;for(const v of g)if(v>top)top=v;
+  const res=[];for(let i=0;i<n;i+=2)res.push(Math.abs(s[i]-g[i]));
+  const lim=pct/100*top, base=median(res)*1.48, out=[];
+  for(let i=h+1;i<n-h-1;i++){
+    if(!(g[i]>g[i-1]&&g[i]>=g[i+1])||g[i]<lim)continue;
+    // 돌출 높이: 양쪽으로 더 높은 점을 만날 때까지의 최저점 기준
+    let l=g[i],r=g[i];
+    for(let k=i-1;k>=0&&g[k]<=g[i];k--)if(g[k]<l)l=g[k];
+    for(let k=i+1;k<n&&g[k]<=g[i];k++)if(g[k]<r)r=g[k];
+    const noise=base*Math.sqrt(Math.max(1,g[i]/(top*.1)));
+    if(g[i]-Math.max(l,r)<Math.max(lim*.2,2.5*noise))continue;
+    // 폭이 3°를 넘는 봉우리는 비정질 배경으로 보고 제외
+    let wl=i,wr=i;while(wl>0&&g[wl]>g[i]/2)wl--;while(wr<n-1&&g[wr]>g[i]/2)wr++;
+    if((wr-wl)*step>3)continue;
+    // 꼭대기 주변 점에 포물선을 맞춰 위치 결정
+    let s0=0,s2=0,s4=0,t0=0,t1=0,t2=0;
+    for(let q=-h;q<=h;q++){const v=s[i+q];s0++;s2+=q*q;s4+=q**4;t0+=v;t1+=q*v;t2+=q*q*v}
+    const c2=(s0*t2-s2*t0)/(s0*s4-s2*s2),c1=t1/s2; let sh=c2<0?-c1/(2*c2):0; if(Math.abs(sh)>h/2)sh=0;
+    const tt=x[i]+sh*step;
+    if(out.length&&tt-out[out.length-1].t<.08){if(g[i]>out[out.length-1].h)out[out.length-1]={t:tt,h:g[i]};continue}
+    out.push({t:tt,h:g[i]});
+  }
+  return {list:out,g};
+}
+const opt=()=>({x0:+$('x0').value,x1:+$('x1').value,norm:$('norm').checked,mode:$('bmode').value,bw:+$('bw').value,clip:$('clip').checked,ka2:$('ka2').checked,
+  r:Math.min(.6,Math.max(.3,+$('ratio').value||.5)),stack:$('stack').checked,gap:+$('gap').value||0,gapTab:$('gapTab').checked,withRaw:$('withRaw').checked,mark:$('mark').checked,sens:+$('sens').value});
+function compute(f,o){
+  const k1=[o.x0,o.x1,o.bw,o.r].join();
+  if(f.k1!==k1){
+    f.k1=k1;f.k2='';f.err='';
+    const i0=f.x.findIndex(v=>v>=o.x0-1e-6); let i1=f.x.length; while(i1>0&&f.x[i1-1]>o.x1+1e-6)i1--;
+    if(i0<0||i1-i0<50){f.err='No data in this 2θ range (이 2θ 범위에 데이터가 없습니다)';return}
+    f.X=f.x.slice(i0,i1);f.R=f.y.slice(i0,i1);f.step=(f.X[f.X.length-1]-f.X[0])/(f.X.length-1);
+    f.B=arpls(f.R,f.step,o.bw);
+    f.N=f.R.map((v,i)=>v-f.B[i]);
+    f.S=stripKa2(f.X,f.N,o.r);
+  }
+  if(f.err)return;
+  const k2=[o.norm,o.mode,o.clip,o.ka2,o.sens].join();
+  if(f.k2===k2)return; f.k2=k2;
+  const I=o.ka2?Array.from(f.S,(v,i)=>v+f.B[i]):f.R;
+  let b=f.B;
+  if(o.mode==='flat'){const g=smooth(I,Math.max(2,Math.round(.25/f.step)));let m=Infinity;for(const v of g)if(v<m)m=v;b=new Float64Array(I.length).fill(m)}
+  f.base=b;
+  if(o.norm){let m=-Infinity;for(let i=0;i<I.length;i++)m=Math.max(m,I[i]-b[i]);f.Y=I.map((v,i)=>{const q=(v-b[i])/m;return o.clip&&q<0?0:q})}
+  else f.Y=I;
+  f.max=f.Y.reduce((a,v)=>Math.max(a,v),0);
+  const p=findPeaks(f.X,f.S,f.step,o.sens);
+  const ref=Math.max(1e-9,...p.list.map(q=>q.h));
+  f.ref=ref;f.G=p.g;
+  f.pk=p.list.map(q=>({...q,rel:q.h/ref*100,d:dOf(q.t)}));
+}
+const live=()=>files.filter(f=>f.on&&!f.err);
+const peaksOf=f=>[...f.pk.filter(p=>!f.cut.has(p.t.toFixed(2))),...f.add.filter(t=>t>=f.X[0]&&t<=f.X[f.X.length-1]).map(t=>{
+  const h=f.G[Math.round((t-f.X[0])/f.step)]||0;return{t,h,rel:h/f.ref*100,d:dOf(t),own:1}})].sort((a,b)=>a.t-b.t);
+
+/* ---------- 화면 갱신 ---------- */
+let gapU=0;
+function update(){
+  const o=opt();
+  $('bwO').textContent=o.bw+'°';$('sensO').textContent=o.sens+'%';
+  $('bwBox').hidden=false;$('rBox').hidden=!o.ka2;$('clip').disabled=!o.norm;
+  files.forEach(f=>f.on&&compute(f,o));
+  const v=live(); gapU=o.stack?o.gap*(o.norm?1:Math.max(0,...v.map(f=>f.max))):0;
+  document.querySelectorAll('#list li').forEach((li,i)=>li.querySelector('.e').textContent=files[i].on&&files[i].err?' – '+files[i].err:'');
+  $('empty').hidden=!!v.length;
+  for(const i of['png','dCopy','dSave','pCopy','pSave'])$(i).disabled=!v.length;
+  buildTable(o,v); drawPeaks(v); draw();
+}
+function drawList(){
+  $('listHint').hidden=!files.length;
+  $('list').innerHTML=files.map((f,i)=>`<li data-i="${i}"><input type="checkbox" ${f.on?'checked':''} aria-label="Show (표시) ${esc(f.name)}"><input type="color" value="${f.color}" aria-label="Color (색) ${esc(f.name)}"><span class="nm">${esc(f.name)}<span class="e" style="color:var(--red)"></span></span><span class="bt"><button data-a="up" title="Move up (위로)" aria-label="Move up (위로)" ${i?'':'disabled'}>↑</button><button data-a="dn" title="Move down (아래로)" aria-label="Move down (아래로)" ${i<files.length-1?'':'disabled'}>↓</button><button data-a="rm" title="Remove (목록에서 빼기)" aria-label="Remove (목록에서 빼기)">✕</button></span></li>`).join('');
+}
+$('list').addEventListener('click',e=>{
+  const a=e.target.dataset?.a; if(!a)return; const i=+e.target.closest('li').dataset.i;
+  if(a==='rm')files.splice(i,1); else{const j=a==='up'?i-1:i+1;[files[i],files[j]]=[files[j],files[i]]}
+  if(a==='rm'){view=null;hist=[]} drawList();update();
+});
+$('list').addEventListener('input',e=>{const f=files[+e.target.closest('li').dataset.i];if(e.target.type==='color')f.color=e.target.value;else{f.on=e.target.checked;view=null;hist=[]}update()});
+
+/* ---------- 데이터 표: x가 같으면 한 열을 함께 씀 ---------- */
+// 간격이 같고 눈금이 겹치면(0.0005° 이내) 측정 범위가 달라도 같은 종류로 보고 2θ 열을 함께 씀
+const TOL=5e-4;
+function shiftOf(g,f){ // f의 첫 점이 g 눈금의 몇 번째인지. 맞지 않으면 null
+  const n=Math.max(g.x.length,f.X.length); if(Math.abs(g.step-f.step)*n>TOL)return null;
+  const k=Math.round((f.X[0]-g.x[0])/g.step),at=i=>g.x[0]+(i+k)*g.step;
+  return [0,f.X.length>>1,f.X.length-1].every(i=>Math.abs(f.X[i]-at(i))<=TOL)?k:null;
+}
+const ROW=28;
+function buildTable(o,v){
+  const groups=[];
+  v.forEach((f,i)=>{
+    const off=o.gapTab?i*gapU:0; let k=null; const g=groups.find(g=>(k=shiftOf(g,f))!==null);
+    if(!g)return groups.push({x:Array.from(f.X),step:f.step,f:[{f,off,k:0}]});
+    if(k<0){g.x=[...f.X.slice(0,-k),...g.x];g.f.forEach(q=>q.k-=k);k=0}
+    const over=k+f.X.length-g.x.length; if(over>0)g.x.push(...f.X.slice(-over));
+    g.f.push({f,off,k});
+  });
+  const cols=[],shifted=o.gapTab&&o.stack,done=o.norm||o.ka2||shifted; // done: 원자료와 다른 값인지
+  const both=o.withRaw&&done, kind=[o.norm&&'normalized',o.ka2&&'Ka2 removed',shifted&&'stacked'].filter(Boolean).join(', ');
+  // 원자료는 파일에 적힌 자릿수를 유지 (최대 넷째 자리)
+  const digits=a=>{let d=0;while(d<4&&a.some(v=>Math.abs(v-+v.toFixed(d))>1e-7))d++;return d};
+  for(const g of groups){
+    let xd=2; while(xd<4&&g.x.some(a=>Math.abs(a-+a.toFixed(xd))>1e-7))xd++;
+    cols.push({h:'2theta (deg)',x:1,n:g.x.length,at:i=>g.x[i].toFixed(xd)});
+    for(const {f,off,k} of g.f){
+      const dr=digits(f.R),dec=o.norm?5:o.ka2||shifted?2:dr,n=k+f.Y.length;
+      if(both)cols.push({h:f.name+' (raw)',n,at:i=>i<k?'':f.R[i-k].toFixed(dr)});
+      cols.push({h:both?`${f.name} (${kind})`:f.name,n,at:i=>i<k?'':(f.Y[i-k]+off).toFixed(dec)});
+    }
+  }
+  // 열 폭은 가장 긴 숫자에 맞춤
+  for(const c of cols){c.w=0;for(let i=0;i<c.n;i++)c.w=Math.max(c.w,c.at(i).length)}
+  table={cols,n:Math.max(0,...cols.map(c=>c.n))};
+  $('dBox').hidden=!v.length;
+  const N=table.n.toLocaleString('en-US'),G=groups.length,many=v.length>1;
+  $('dInfo').textContent=!v.length?'The table appears after you load a file.\n(파일을 불러오면 표가 나타납니다.)':
+    [`${N} rows`,o.norm?'normalized 0–1':'raw intensity',o.ka2&&'Kα2 removed',shifted&&'offset included',both&&'raw columns included',o.withRaw&&!both&&'nothing processed yet, so one column per file'].filter(Boolean).join(' · ')+'. '+
+    (G>1?`Files with the same 2θ step are grouped (${G} groups), each with its own 2θ column first.`:many?'All files share the first 2θ column.':'The first row holds the file name.')+'\n('+
+    [`${N}행`,o.norm?'정규화 0–1':'원자료 세기',o.ka2&&'Kα2 제거',shifted&&'stacking 간격 포함',both&&'원자료 열 포함',o.withRaw&&!both&&'처리 전이라 파일마다 한 열만 표시'].filter(Boolean).join(' · ')+'. '+
+    (G>1?`2θ 간격이 같은 파일끼리 ${G}묶음으로 모았고, 묶음마다 맨 앞에 2θ 열이 있습니다.`:many?'모든 파일이 첫 번째 2θ 열을 함께 씁니다.':'첫 행에 파일명이 들어갑니다.')+')';
+  $('dt').querySelector('colgroup').innerHTML=cols.map(c=>`<col style="width:calc(${c.w}ch + 15px)">`).join('');
+  $('dt').tHead.innerHTML='<tr>'+cols.map(c=>`<th${c.x?' class="x"':''} title="${esc(c.h)}">${esc(c.h)}</th>`).join('')+'</tr>';
+  rows();
+}
+function rows(){
+  if(!table||!table.n)return $('dt').tBodies[0].replaceChildren();
+  const a=Math.max(0,Math.min(table.n-1,Math.floor($('dBox').scrollTop/ROW)-8)),b=Math.min(table.n,a+36);
+  let h=`<tr class="sp"><td colspan="${table.cols.length}" style="height:${a*ROW}px"></td></tr>`;
+  for(let i=a;i<b;i++)h+='<tr>'+table.cols.map(c=>`<td${c.x?' class="x"':''}>${i<c.n?c.at(i):''}</td>`).join('')+'</tr>';
+  $('dt').tBodies[0].innerHTML=h+`<tr class="sp"><td colspan="${table.cols.length}" style="height:${(table.n-b)*ROW}px"></td></tr>`;
+}
+$('dBox').addEventListener('scroll',rows);
+const clean=s=>s.replace(/[\t\r\n]+/g,' ');
+function dataText(){
+  const L=[table.cols.map(c=>clean(c.h)).join('\t')];
+  for(let i=0;i<table.n;i++)L.push(table.cols.map(c=>i<c.n?c.at(i):'').join('\t'));
+  return L.join('\r\n')+'\r\n';
+}
+/* ---------- 피크 표 ---------- */
+function drawPeaks(v){
+  $('peaks').innerHTML=v.map(f=>{const p=peaksOf(f);return `<div><h3 style="border-color:${f.color}">${esc(f.name)}</h3><div class="tb"><table><thead><tr><th>No.<br>(번호)</th><th>2θ (°)</th><th>d (Å)</th><th>Height<br>(높이)</th><th>Rel. int. (%)<br>(상대 세기)</th><th></th></tr></thead><tbody>${p.map((q,i)=>`<tr><td>${i+1}${q.own?' added (추가)':''}</td><td>${q.t.toFixed(3)}</td><td>${q.d.toFixed(4)}</td><td>${q.h.toFixed(0)}</td><td>${q.rel.toFixed(1)}</td><td><button data-f="${f.id}" data-t="${q.t.toFixed(2)}" data-own="${q.own||''}" title="Delete this peak (이 피크 지우기)" aria-label="Delete peak at ${q.t.toFixed(2)}° (피크 지우기)">✕</button></td></tr>`).join('')||'<tr><td colspan="6">No peaks found. Try a lower minimum peak height.<br>(조건에 맞는 피크가 없습니다. 최소 피크 높이를 낮춰 보세요.)</td></tr>'}</tbody></table></div></div>`}).join('');
+  $('pBack').hidden=!v.some(f=>f.cut.size);
+}
+$('peaks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=files.find(f=>f.id===+b.dataset.f);b.dataset.own?f.add=f.add.filter(t=>t.toFixed(2)!==b.dataset.t):f.cut.add(b.dataset.t);update()});
+$('pBack').onclick=()=>{files.forEach(f=>f.cut.clear());update()};
+const peakText=()=>['Sample\tNo.\t2theta (deg)\td (Angstrom)\tHeight (net)\tRelative intensity (%)',...live().flatMap(f=>peaksOf(f).map((q,i)=>[clean(f.name),i+1,q.t.toFixed(3),q.d.toFixed(4),q.h.toFixed(1),q.rel.toFixed(1)].join('\t')))].join('\r\n')+'\r\n';
+
+/* ---------- 저장 ---------- */
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+// 한글 파일명이 있으면 엑셀이 글자를 바로 읽도록 BOM을 붙임
+const saveText=(t,n)=>save(new Blob([/[^\x00-\x7f]/.test(t)?'\ufeff':'',t],{type:'text/plain;charset=utf-8'}),n);
+const stem=()=>{const v=live();return v.length===1?v[0].name:`XRD_${v.length}files`};
+const tag=()=>{const o=opt();return (o.norm?'_normalized':'_raw')+(o.ka2?'_Ka2removed':'')};
+$('dSave').onclick=()=>{const o=opt();saveText(dataText(),stem()+tag()+(o.withRaw&&(o.norm||o.ka2)?'_with_raw':'')+'.txt')};
+$('pSave').onclick=()=>saveText(peakText(),stem()+'_peaks.txt');
+async function copy(b,t){const s=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied (복사됨)'}catch(e){b.textContent='Copy failed (복사 실패)'}setTimeout(()=>b.textContent=s,1500)}
+$('dCopy').onclick=e=>copy(e.target,dataText());$('pCopy').onclick=e=>copy(e.target,peakText());
+$('png').onclick=()=>{const c=document.createElement('canvas');paint(c,1400,820,2);c.toBlob(b=>save(b,stem()+tag()+'.png'))};
+
+/* ---------- 그래프 ---------- */
+const M={l:84,r:18,t:18,b:52};
+function fullView(ph=size().h){
+  const o=opt(),v=live(); let lo=0,hi=0;
+  v.forEach((f,i)=>{hi=Math.max(hi,f.max+i*gapU);if(o.norm)lo=Math.min(lo,-.03)});
+  const y1=(hi||1)*(o.mark?1.09:1.04);
+  if(o.stack&&v.length>1)lo-=(y1-lo)*24/(ph-24); // 맨 아래 곡선의 파일명 자리
+  return {x0:o.x0,x1:o.x1,y0:lo,y1};
+}
+const ticks=(a,b,n)=>{const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r)*p,o=[];for(let i=Math.ceil(a/s-1e-9);i*s<=b+s*1e-6;i++)o.push(i*s);return{o,d:Math.max(0,-Math.floor(Math.log10(s)+1e-9))}};
+function paint(c,W,H,dpr){
+  c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  const v=live(); if(!v.length)return; const o=opt(),pw=W-M.l-M.r,ph=H-M.t-M.b,q=view||fullView(ph);
+  const X=t=>M.l+(t-q.x0)/(q.x1-q.x0)*pw,Y=u=>M.t+ph-(u-q.y0)/(q.y1-q.y0)*ph,font='"Malgun Gothic",Pretendard,"Noto Sans KR",sans-serif';
+  g.font='13px '+font;g.fillStyle=g.strokeStyle='#10131a';g.lineWidth=1;
+  const tx=ticks(q.x0,q.x1,Math.max(3,pw/90)),ty=ticks(q.y0,q.y1,Math.max(3,ph/70));
+  g.textAlign='center';g.textBaseline='top';
+  for(const t of tx.o){g.beginPath();g.moveTo(X(t),M.t+ph);g.lineTo(X(t),M.t+ph+6);g.stroke();g.fillText(t.toFixed(tx.d),X(t),M.t+ph+9)}
+  g.textAlign='right';g.textBaseline='middle';
+  for(const t of ty.o){g.beginPath();g.moveTo(M.l-6,Y(t));g.lineTo(M.l,Y(t));g.stroke();if(!(o.stack&&v.length>1))g.fillText(ty.d?t.toFixed(ty.d):String(Math.round(t)),M.l-9,Y(t))}
+  g.font='15px '+font;g.textAlign='center';g.textBaseline='bottom';g.fillText('2θ (°)',M.l+pw/2,H-6);
+  g.save();g.translate(o.stack&&v.length>1?34:16,M.t+ph/2);g.rotate(-Math.PI/2);g.textBaseline='middle';g.fillText(o.norm?'Normalized intensity (a.u.)':'Intensity',0,0);g.restore();
+  g.save();g.beginPath();g.rect(M.l,M.t,pw,ph);g.clip();g.lineJoin='round';
+  const line=(f,a,off)=>{g.beginPath();let st=0;for(let i=0;i<a.length;i++){const t=f.X[i];if(i<a.length-1&&f.X[i+1]<q.x0||i&&f.X[i-1]>q.x1)continue;st?g.lineTo(X(t),Y(a[i]+off)):g.moveTo(X(t),Y(a[i]+off));st=1}g.stroke()};
+  v.forEach((f,i)=>{g.strokeStyle=f.color;g.lineWidth=1.3;line(f,f.Y,i*gapU);
+    if(!o.norm){g.setLineDash([6,5]);g.strokeStyle='#10131a';g.lineWidth=1.4;line(f,f.base,i*gapU);g.setLineDash([])}});
+  // 이름표: 쌓을 때는 각 곡선 옆, 겹칠 때는 오른쪽 위
+  g.font='600 13px '+font;g.textAlign='right';
+  const boxes=[]; const text=(s,x,y,al)=>{const w=g.measureText(s).width,l=al==='right'?x-w:x-w/2;return{l:l-2,r:l+w+2,t:y-8,b:y+8}};
+  const hit=b=>boxes.some(k=>b.l<k.r&&b.r>k.l&&b.t<k.b&&b.b>k.t);
+  g.textBaseline='middle';
+  const st=o.stack&&v.length>1;
+  // 화면 x 구간 안에서 곡선 i의 가장 높은 곳과 가장 낮은 곳(px)
+  const span=(i,l,r)=>{const f=v[i],a=Math.max(0,Math.floor((q.x0+(l-M.l)/pw*(q.x1-q.x0)-f.X[0])/f.step)),b=Math.min(f.Y.length-1,Math.ceil((q.x0+(r-M.l)/pw*(q.x1-q.x0)-f.X[0])/f.step));
+    let t=Infinity,d=-Infinity;for(let k=a;k<=b;k++){const y=Y(f.Y[k]+i*gapU);if(y<t)t=y;if(y>d)d=y}return[t,d]};
+  v.forEach((f,i)=>{
+    const max=st?pw-24:pw*.45; let nm=f.name; while(g.measureText(nm).width>max&&nm.length>8)nm=nm.slice(0,-2); if(nm!==f.name)nm+='…';
+    let x=M.l+pw-10,y=M.t+16+i*20;
+    if(st){
+      // 곡선 바로 아래, 오른쪽부터 보면서 아래 곡선의 피크와 겹치지 않는 자리를 고름
+      const w=g.measureText(nm).width; let best=null;
+      for(const room of[o.mark?28:4,2]){
+        for(let r=M.l+pw-10;r-w>=M.l+6&&!best;r-=12){
+          const d=span(i,r-w,r)[1]; if(!isFinite(d))continue; const c=d+11;
+          if(c<M.t+8||c>M.t+ph-7||hit(text(nm,r,c,'right')))continue;
+          if(v.every((_,k)=>{if(k===i)return true;const[t,b]=span(k,r-w,r);return t-room>c+8||b<c-8}))best=[r,c];
+        }
+        if(best)break;
+      }
+      if(!best){const d=span(i,x-w,x)[1],c=(isFinite(d)?d:Y(i*gapU))+11;if(c<M.t+8||c>M.t+ph+4)return;best=[x,Math.min(c,M.t+ph-8)]}
+      [x,y]=best;
+    }
+    boxes.push(text(nm,x,y,'right'));g.lineWidth=4;g.strokeStyle='rgba(255,255,255,.85)';g.strokeText(nm,x,y);g.fillStyle=f.color;g.fillText(nm,x,y)});
+  if(o.mark){g.font='12px '+font;g.textAlign='center';
+    v.forEach((f,i)=>{for(const p of [...peaksOf(f)].sort((a,b)=>b.h-a.h)){
+      if(p.t<q.x0||p.t>q.x1)continue;
+      let k=Math.round((p.t-f.X[0])/f.step),m=-Infinity;const w=Math.max(1,Math.round(.06/f.step));for(let j=Math.max(0,k-w);j<=Math.min(f.Y.length-1,k+w);j++)m=Math.max(m,f.Y[j]);
+      const y=Y(m+i*gapU);if(y<M.t||y>M.t+ph)continue;
+      g.strokeStyle=g.fillStyle=f.color;g.lineWidth=1;g.beginPath();g.moveTo(X(p.t),y-3);g.lineTo(X(p.t),y-9);g.stroke();
+      const s=p.t.toFixed(2);
+      // 가까운 피크끼리는 좌우로 비켜 적음
+      const sd=peaksOf(f).some(k=>k.h>p.h&&k.t<p.t&&X(p.t)-X(k.t)<34)?1:-1;
+      for(const dx of sd>0?[20,0,38]:[0,-20,20,-38,38]){const b=text(s,X(p.t)+dx,y-17);if(b.t<M.t||b.l<M.l||b.r>M.l+pw||hit(b))continue;boxes.push(b);g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.9)';g.strokeText(s,X(p.t)+dx,y-17);g.fillText(s,X(p.t)+dx,y-17);break}
+    }})}
+  g.restore();g.strokeStyle='#10131a';g.lineWidth=1;g.strokeRect(M.l,M.t,pw,ph);
+}
+function draw(){
+  const r=$('plot').getBoundingClientRect();paint($('cv'),r.width-2,r.height-2,window.devicePixelRatio||1);
+  $('back').disabled=!hist.length;$('full').disabled=!view;
+  if(drag&&drag.x1!==undefined){const g=$('cv').getContext('2d'),b=box();g.fillStyle='rgba(11,79,138,.14)';g.strokeStyle='#0b4f8a';g.fillRect(b.l,b.t,b.r-b.l,b.b-b.t);g.strokeRect(b.l,b.t,b.r-b.l,b.b-b.t)}
+}
+const size=()=>{const r=$('cv').getBoundingClientRect();return{r,w:r.width-M.l-M.r,h:r.height-M.t-M.b}};
+const pos=e=>{const s=size();return[Math.min(M.l+s.w,Math.max(M.l,e.clientX-s.r.left)),Math.min(M.t+s.h,Math.max(M.t,e.clientY-s.r.top))]};
+// 거의 가로로만 끌면 2θ 구간 전체 높이를 선택
+const flat=()=>Math.abs(drag.y1-drag.y0)<14;
+const box=()=>{const s=size();return{l:Math.min(drag.x0,drag.x1),r:Math.max(drag.x0,drag.x1),t:flat()?M.t:Math.min(drag.y0,drag.y1),b:flat()?M.t+s.h:Math.max(drag.y0,drag.y1)}};
+const HINT=$('read').innerHTML;
+$('cv').addEventListener('pointerdown',e=>{if(!live().length||e.button)return;const[x,y]=pos(e);if(e.shiftKey){e.preventDefault();return addPeak(x,y)}drag={x0:x,y0:y};$('cv').setPointerCapture(e.pointerId)});
+$('cv').addEventListener('pointermove',e=>{
+  if(!live().length)return;const[x,y]=pos(e),s=size(),q=view||fullView();
+  if(drag){drag.x1=x;drag.y1=y;requestAnimationFrame(draw)}
+  const t=q.x0+(x-M.l)/s.w*(q.x1-q.x0),u=q.y1-(y-M.t)/s.h*(q.y1-q.y0);
+  $('read').textContent=`2θ ${t.toFixed(3)}°   d ${dOf(t).toFixed(4)} Å   Intensity (세기) ${opt().norm?u.toFixed(3):u.toFixed(0)}`;
+});
+$('cv').addEventListener('pointerleave',()=>{if(!drag)$('read').innerHTML=HINT});
+$('cv').addEventListener('pointercancel',()=>{drag=null;draw()});
+$('cv').addEventListener('pointerup',()=>{
+  if(!drag)return; if(drag.x1===undefined||Math.abs(drag.x1-drag.x0)<6){drag=null;return draw()}
+  const b=box(),s=size(),q=view||fullView(),fx=p=>q.x0+(p-M.l)/s.w*(q.x1-q.x0),fy=p=>q.y1-(p-M.t)/s.h*(q.y1-q.y0);
+  const n={x0:fx(b.l),x1:fx(b.r),y0:fy(b.b),y1:fy(b.t)};
+  if(flat()){ // 구간 안의 최소·최대에 맞춰 세로축 조정
+    let lo=Infinity,hi=-Infinity;live().forEach((f,i)=>f.X.forEach((t,k)=>{if(t>=n.x0&&t<=n.x1){lo=Math.min(lo,f.Y[k]+i*gapU);hi=Math.max(hi,f.Y[k]+i*gapU)}}));
+    if(hi>lo){n.y0=lo-(hi-lo)*(opt().stack?.08:.04);n.y1=hi+(hi-lo)*.12}
+  }
+  drag=null;if(n.x1-n.x0>.02){hist.push(view);view=n}draw();
+});
+// Shift+클릭: 누른 곳에 가장 가까운 곡선에 피크 추가 (어깨처럼 자동으로 잡히지 않는 경우)
+function addPeak(px,py){
+  const s=size(),q=view||fullView(),t=q.x0+(px-M.l)/s.w*(q.x1-q.x0),u=q.y1-(py-M.t)/s.h*(q.y1-q.y0);let best,bd=Infinity;
+  live().forEach((f,i)=>{const k=Math.round((t-f.X[0])/f.step);if(k<0||k>=f.Y.length)return;const d=Math.abs(f.Y[k]+i*gapU-u);if(d<bd){bd=d;best=f}});
+  if(best&&!peaksOf(best).some(p=>Math.abs(p.t-t)<.03)){best.add.push(+t.toFixed(3));update()}
+}
+const reset=()=>{view=null;hist=[];draw()};
+$('cv').addEventListener('dblclick',reset);$('full').onclick=reset;$('back').onclick=()=>{view=hist.pop();draw()};
+
+/* ---------- 입력 연결 ---------- */
+let tm;for(const i of['x0','x1','norm','bmode','bw','clip','ka2','ratio','stack','gap','gapTab','withRaw','mark','sens'])$(i).addEventListener('input',()=>{
+  if(['x0','x1','norm','bmode','stack','gap'].includes(i)){view=null;hist=[]}
+  if(i==='bw')$('bwO').textContent=$('bw').value+'°'; if(i==='sens')$('sensO').textContent=$('sens').value+'%';
+  clearTimeout(tm);tm=setTimeout(update,80)});
+$('file').addEventListener('change',e=>{const l=[...e.target.files];e.target.value='';add(l)});
+let dep=0;const isF=e=>e.dataTransfer?.types.includes('Files');
+addEventListener('dragenter',e=>{if(isF(e)){e.preventDefault();dep++;document.body.classList.add('over')}});
+addEventListener('dragleave',e=>{if(isF(e)&&--dep<=0){dep=0;document.body.classList.remove('over')}});
+addEventListener('dragover',e=>{if(isF(e))e.preventDefault()});
+addEventListener('drop',e=>{if(!isF(e))return;e.preventDefault();dep=0;document.body.classList.remove('over');add([...e.dataTransfer.files])});
+const ro=new ResizeObserver(draw);ro.observe($('plot'));update();
+}
+</script>
+</body>
+</html>
