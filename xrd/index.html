@@ -108,6 +108,8 @@ async function enter(){view='w';day=localToday();mon=monday(day);await load();$(
 // 버튼을 빠르게 눌러 응답 순서가 바뀌면 마지막 요청만 표시
 async function load(){const k=++seq,r=await call('week',view==='m'?{from:monday(ym+'-01'),days:42}:{from:mon});if(k!==seq)return;S=r;draw()}
 $('fLogin').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{const r=await call('login',{id:$('lid').value,pw:$('lpw').value});token=r.token;keep(token);await enter()},$('lerr'))};
+// 예약 표시 이름: 지도교수(사용자). 지도교수가 없는 관리자 예약은 이름만
+const who=r=>r.advisor?r.advisor+'('+r.name+')':r.name;
 function draw(){const m=S.me,s=S.settings;
   $('who').textContent=m.name+(m.advisor?' · '+m.advisor+' 교수 연구실':'')+(m.suspendedUntil&&m.suspendedUntil>=S.now.date?' · 사용 정지 ('+m.suspendedUntil+'까지)':'');
   $('bAdmin').hidden=m.role!=='admin';$('bAdmin').textContent=adm?'예약표':'관리'+((S.pending||[]).length+(S.newUsers||0)?' ('+((S.pending||[]).length+(S.newUsers||0))+')':'');
@@ -123,7 +125,7 @@ function draw(){const m=S.me,s=S.settings;
   for(let t=lo;t<hi;t++){h+=`<tr><th class="h">${hh(t)}</th>`;for(const d of ds){
     const r=S.list.find(r=>r.date===d&&r.start<=t&&r.end>t);
     if(r){if(r.start===t){const c=r.status==='pending'?'pending':r.mine?'mine':'other';
-      h+=`<td data-d rowspan="${r.end-r.start}" class="${c}${on(d)}"><button data-rid="${esc(r.rid)}"><b>${esc(r.name)}</b><br>${r.start}~${r.end}시 · ${r.status==='pending'?'승인 대기':r.state?ST[r.state]:esc(r.advisor)}</button></td>`}}
+      h+=`<td data-d rowspan="${r.end-r.start}" class="${c}${on(d)}"><button data-rid="${esc(r.rid)}"><b>${esc(who(r))}</b><br>${r.start}~${r.end}시${r.status==='pending'?' · 승인 대기':r.state?' · '+ST[r.state]:''}</button></td>`}}
     else{const no=d<S.now.date||(d===S.now.date&&t<S.now.hour)||d>add(S.now.date,s.daysAhead)||t<s.openHour||t>=s.closeHour;
       h+=no?`<td data-d class="past${on(d)}"></td>`:`<td data-d class="free${on(d)}"><button data-new="${d}|${t}" aria-label="${md(d)} ${hh(t)} 예약">+ 예약</button></td>`}}h+='</tr>'}
   $('grid').innerHTML=h+'</tbody>'}
@@ -134,7 +136,7 @@ function drawMonth(){$('range').textContent=ym.slice(0,4)+'년 '+ +ym.slice(5)+'
   let h='<thead><tr>'+[...W].map(w=>`<th>${w}</th>`).join('')+'</tr></thead><tbody>';
   ds.forEach((d,i)=>{const l=S.list.filter(r=>r.date===d).sort((a,b)=>a.start-b.start),n=l.length>4?3:4;
     h+=(i%7?'':'<tr>')+`<td data-go="${d}" class="${d.slice(0,7)!==ym?'out':''}${d===S.now.date?' today':''}"><button class="dn" aria-label="${md(d)} 주간 보기, 예약 ${l.length}건">${+d.slice(8)}</button>`
-    +l.slice(0,n).map(r=>`<button class="ev ${r.status==='pending'?'pending':r.mine?'mine':''}" data-rid="${esc(r.rid)}" title="${r.start}~${r.end}시 ${esc(r.name)} (${esc(r.advisor)})">${r.start}~${r.end} ${esc(r.advisor||r.name)}</button>`).join('')
+    +l.slice(0,n).map(r=>`<button class="ev ${r.status==='pending'?'pending':r.mine?'mine':''}" data-rid="${esc(r.rid)}" title="${r.start}~${r.end}시 ${esc(who(r))}">${r.start}~${r.end} ${esc(who(r))}</button>`).join('')
     +(l.length>n?`<button class="more">+${l.length-n}건 더 보기</button>`:'')+byAdv(l).map(([a,c])=>`<span class="cnt"><i>${esc(a)}</i> ${c}</span>`).join('')+'</td>'+(i%7===6?'</tr>':'')});
   $('month').innerHTML=h+'</tbody>'}
 // 화면 위치를 바꾸고, 불러오기에 실패하면 원래대로 되돌림
