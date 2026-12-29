@@ -11,6 +11,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Pretendard,"Ma
 [hidden]{display:none!important}
 header{background:var(--blue);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
 h1{font-size:23px;margin:0;line-height:1.2}header p{margin:0;font-size:14px;color:#dce8f3}
+#by{flex-basis:100%;display:flex;flex-wrap:wrap;gap:2px 18px;font-size:13px;color:#dce8f3;border-bottom:1px solid #4a7dab;padding-bottom:8px;margin-bottom:6px}#by a{color:#fff}
 #dl{margin-left:auto;align-self:center;color:#fff;font-weight:600;font-size:14px;text-decoration:none;border:1px solid #fff;border-radius:6px;padding:8px 14px}#dl:hover{background:#083c69}
 @media(max-width:860px){#dl{margin-left:0}}
 h2{font-size:17px;margin:0}
@@ -65,7 +66,10 @@ th{position:sticky;top:0;background:var(--field);z-index:1;border-bottom:1px sol
 </style>
 </head>
 <body>
-<header><h1>XRD Graph <span class="ko">(XRD 그래프)</span></h1><p>Your files are processed only in this browser and are never uploaded.<br><span class="ko">(측정 파일은 이 브라우저 안에서만 처리되며 서버로 전송되지 않습니다.)</span></p><a id="dl" href="index.html" download="XRD-graph.html" title="Works without internet (인터넷 없이 사용 가능)">Download for offline use <span class="ko">(오프라인용 다운로드)</span></a></header>
+<header>
+<!-- 수정할 때마다 Version과 Updated 날짜를 함께 고칠 것 -->
+<div id="by"><span>Created by Jong-Sung Park (박종성), ECML, Myongji University (명지대학교)</span><a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a><span>Version 1.0</span><span>Updated 2026-12-30</span></div>
+<h1>XRD Graph <span class="ko">(XRD 그래프)</span></h1><p>Your files are processed only in this browser and are never uploaded.<br><span class="ko">(측정 파일은 이 브라우저 안에서만 처리되며 서버로 전송되지 않습니다.)</span></p><a id="dl" href="index.html" download="XRD-graph.html" title="Works without internet (인터넷 없이 사용 가능)">Download for offline use <span class="ko">(오프라인용 다운로드)</span></a></header>
 <div class="app">
 <aside>
   <div id="drop">
