@@ -111,14 +111,14 @@ async function load(){const k=++seq,r=await call('week',view==='m'?{from:monday(
 $('fLogin').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{const r=await call('login',{id:$('lid').value,pw:$('lpw').value});token=r.token;keep(token);await enter()},$('lerr'))};
 // 예약 표시 이름: 지도교수(사용자). 지도교수가 없는 관리자 예약은 이름만
 const who=r=>r.advisor?r.advisor+'('+r.name+')':r.name;
-// 관리자 주간 보기: 실제 측정 시간대(시 단위 소수). 기록이 없거나 미사용이면 null
-const real=r=>{if(S.me.role!=='admin'||!r.actualStart||r.state==='noshow')return null;const f=v=>+v.slice(0,2)+v.slice(3)/60;return[f(r.actualStart),f(r.actualEnd)]};
+// 주간 보기의 실제 측정 시간대(시 단위 소수). 관리자는 전체, 학생은 본인 것만. 기록이 없거나 미사용이면 null
+const real=r=>{if(!(S.me.role==='admin'||r.mine)||!r.actualStart||r.state==='noshow')return null;const f=v=>+v.slice(0,2)+v.slice(3)/60;return[f(r.actualStart),f(r.actualEnd)]};
 function draw(){const m=S.me,s=S.settings;
   $('who').textContent=m.name+(m.advisor?' · '+m.advisor+' 교수 연구실':'')+(m.suspendedUntil&&m.suspendedUntil>=S.now.date?' · 사용 정지 ('+m.suspendedUntil+'까지)':'');
   $('bAdmin').hidden=m.role!=='admin';$('bAdmin').textContent=adm?'예약표':'관리'+((S.pending||[]).length+(S.newUsers||0)?' ('+((S.pending||[]).length+(S.newUsers||0))+')':'');
   $('notice').textContent=[s.notice,S.policy].filter(Boolean).join('\n');
   $('todo').hidden=!S.todo.length;$('todo').innerHTML=S.todo.length?'<b>측정 기록이 필요합니다.</b> 측정이 끝나면 눌러서 기록하세요. '+S.todo.map((r,i)=>`<button data-t="${i}">${md(r.date)} ${hh(r.start)}~${hh(r.end)} 기록</button>`).join(''):'';
-  const M=view==='m';$('vW').setAttribute('aria-pressed',!M);$('vM').setAttribute('aria-pressed',M);$('today').textContent=M?'이번 달':'이번 주';$('month').hidden=!M;$('grid').hidden=M;$('days').hidden=M;$('kReal').hidden=M||m.role!=='admin';if(M)return drawMonth();
+  const M=view==='m';$('vW').setAttribute('aria-pressed',!M);$('vM').setAttribute('aria-pressed',M);$('today').textContent=M?'이번 달':'이번 주';$('month').hidden=!M;$('grid').hidden=M;$('days').hidden=M;$('kReal').hidden=M;if(M)return drawMonth();
   $('range').textContent=mon.slice(0,4)+'년 '+md(mon)+' ~ '+md(add(mon,6));
   const ds=[...Array(7)].map((_,i)=>add(mon,i)),on=d=>d===day?' on':'';
   $('days').innerHTML=ds.map(d=>`<button data-day="${d}" aria-pressed="${d===day}">${wd(d)}<br>${+d.slice(8)}</button>`).join('');
