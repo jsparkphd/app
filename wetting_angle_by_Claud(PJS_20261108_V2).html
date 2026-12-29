@@ -23,6 +23,7 @@ canvas{max-width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
 .big b{font-size:26px;color:var(--ac)}
 .o{display:flex;align-items:center;gap:8px;color:var(--mut)}
 </style></head><body><div class="w">
+<a id="dl" href="" download="Wetting-angle.html" title="Works without internet (인터넷 없이 사용 가능)" style="float:right;margin:0 0 6px 12px;padding:6px 12px;border:1px solid var(--ac);border-radius:8px;color:var(--ac);font-size:14px;font-weight:600;text-decoration:none">Download for offline use (오프라인용 다운로드)</a>
 <h1>물방울 접촉각 측정기</h1>
 <div id="fn" style="font-weight:600;word-break:break-all;margin-bottom:4px"></div>
 <div class="o">이미지 파일을 선택하거나 아래 영역에 끌어다 놓으세요. 이미지는 브라우저 안에서만 처리됩니다.</div>
@@ -56,6 +57,8 @@ canvas{max-width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
 </div>
 </div>
 <script>
+// 내려받은 파일로 열었을 때는 다운로드 단추를 숨김
+if(location.protocol==='file:')document.getElementById('dl').style.display='none';
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');
 let img=null,W=0,H=0,mag=null,base=[],raw=[],pts=[],fit=null;
 const st=t=>$('st').textContent=t;
