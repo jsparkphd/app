@@ -134,7 +134,7 @@ function drawMonth(){$('range').textContent=ym.slice(0,4)+'년 '+ +ym.slice(5)+'
   let h='<thead><tr>'+[...W].map(w=>`<th>${w}</th>`).join('')+'</tr></thead><tbody>';
   ds.forEach((d,i)=>{const l=S.list.filter(r=>r.date===d).sort((a,b)=>a.start-b.start),n=l.length>4?3:4;
     h+=(i%7?'':'<tr>')+`<td data-go="${d}" class="${d.slice(0,7)!==ym?'out':''}${d===S.now.date?' today':''}"><button class="dn" aria-label="${md(d)} 주간 보기, 예약 ${l.length}건">${+d.slice(8)}</button>`
-    +l.slice(0,n).map(r=>`<button class="ev ${r.status==='pending'?'pending':r.mine?'mine':''}" data-rid="${esc(r.rid)}" title="${r.start}~${r.end}시 ${esc(r.name)} (${esc(r.advisor)})">${r.start}~${r.end} ${esc(r.name)}</button>`).join('')
+    +l.slice(0,n).map(r=>`<button class="ev ${r.status==='pending'?'pending':r.mine?'mine':''}" data-rid="${esc(r.rid)}" title="${r.start}~${r.end}시 ${esc(r.name)} (${esc(r.advisor)})">${r.start}~${r.end} ${esc(r.advisor||r.name)}</button>`).join('')
     +(l.length>n?`<button class="more">+${l.length-n}건 더 보기</button>`:'')+byAdv(l).map(([a,c])=>`<span class="cnt"><i>${esc(a)}</i> ${c}</span>`).join('')+'</td>'+(i%7===6?'</tr>':'')});
   $('month').innerHTML=h+'</tbody>'}
 // 화면 위치를 바꾸고, 불러오기에 실패하면 원래대로 되돌림
