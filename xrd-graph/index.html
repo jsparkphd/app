@@ -74,7 +74,7 @@ th{position:sticky;top:0;background:var(--field);z-index:1;border-bottom:1px sol
 <body>
 <header>
 <!-- 수정할 때마다 Version과 Updated 날짜를 함께 고칠 것 -->
-<div id="by"><span>Created by Jong-Sung Park (박종성), ECML, Myongji University (명지대학교)</span><a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a><span>Version 1.2</span><span>Updated 2026-12-30</span></div>
+<div id="by"><span>Created by Jong-Sung Park (박종성), ECML, Myongji University (명지대학교)</span><a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a><span>Version 1.2.1</span><span>Updated 2026-12-30</span></div>
 <h1>XRD Graph <span class="ko">(XRD 그래프)</span></h1><p>Your files are processed only in this browser and are never uploaded.<br><span class="ko">(측정 파일은 이 브라우저 안에서만 처리되며 서버로 전송되지 않습니다.)</span></p><a id="dl" href="index.html" download="XRD-graph.html" title="Works without internet (인터넷 없이 사용 가능)">Download for offline use <span class="ko">(오프라인용 다운로드)</span></a></header>
 <div class="app">
 <aside>
@@ -91,7 +91,8 @@ th{position:sticky;top:0;background:var(--field);z-index:1;border-bottom:1px sol
     <div id="ll" tabindex="0"></div>
     <p class="h">Tick a card to draw it with your data; it is also included in the saved image and text. Press ☆ beside a loaded JCPDS or COD file to keep it here in this browser.<br><span class="ko">(체크하면 측정 데이터와 함께 그려지고, 그림과 텍스트로 저장할 때도 들어갑니다. 불러온 JCPDS, COD 파일 옆의 ☆를 누르면 이 브라우저에 보관됩니다.)</span></p>
     <p class="h">Built-in cards were calculated from known crystal structures (Cu Kα1); they are not JCPDS cards, and intensities are approximate.<br><span class="ko">(기본 카드는 결정구조로 계산한 값이며 JCPDS 카드가 아닙니다. 세기는 근사값입니다.)</span></p>
-    <button id="lSave" hidden>Download program with my cards inside (내 카드가 내장된 프로그램 저장)</button>
+    <button id="lSave" disabled>Download program with my cards inside (내 카드가 내장된 프로그램 저장)</button>
+    <p class="h" id="lNone">Available after you save a card with ☆.<br><span class="ko">(☆로 내 카드를 하나 이상 보관하면 누를 수 있습니다.)</span></p>
   </fieldset>
 
   <fieldset><legend>Data processing <span class="ko">(데이터 처리)</span></legend>
@@ -256,7 +257,7 @@ function drawLib(){
     if(q&&!(c.n+' '+(c.i||'')).toLowerCase().includes(q))return'';
     const hd=c.g===g?'':`<h3>${c.g==='my'?'My cards (내 카드)':c.g==='in'?'Cards inside this program (내장된 내 카드)':`${c.g} (${GRP[c.g]})`}</h3>`; g=c.g;
     return hd+`<div><label><input type="checkbox" data-c="${i}" ${files.some(f=>f.lib===c.key)?'checked':''}><span>${esc(c.n)}<small>${esc(c.i||c.d.split(';').length+' peaks (피크)')}</small></span></label>${c.g==='my'?`<button data-e="${i}" title="Rename (이름 바꾸기)" aria-label="Rename (이름 바꾸기) ${esc(c.n)}">✎</button><button data-x="${i}" title="Delete from library (라이브러리에서 삭제)" aria-label="Delete from library (라이브러리에서 삭제) ${esc(c.n)}">✕</button>`:''}</div>`}).join('')||'<p class="h">No matching card. (맞는 카드가 없습니다.)</p>';
-  $('lSave').hidden=!all.some(c=>!c.calc);
+  $('lSave').disabled=!($('lNone').hidden=all.some(c=>!c.calc));
 }
 $('lq').addEventListener('input',drawLib);
 $('ll').addEventListener('change',e=>{
