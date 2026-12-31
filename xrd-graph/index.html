@@ -22,7 +22,7 @@ button.main{background:var(--blue);color:#fff}button.main:hover{background:#083c
 input[type=number],select{font:inherit;min-height:36px;padding:4px 8px;border:1px solid #98a2b0;border-radius:5px;background:#fff;color:var(--ink)}
 input[type=number]{width:84px}input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue);margin:0;flex:none}
 input[type=range]{width:100%;accent-color:var(--blue);margin:4px 0 0}
-.app{display:grid;grid-template-columns:310px minmax(0,1fr)}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr)}
 aside{background:var(--field);padding:16px}
 main{padding:16px 20px 40px}
 #drop{border:2px dashed var(--blue);border-radius:8px;background:#fff;padding:18px 12px;text-align:center}
@@ -48,7 +48,15 @@ label.r{display:flex;align-items:center;gap:8px;min-height:36px}
 .ko{font-weight:400;font-size:.92em}
 .h{font-size:13px;color:var(--sub);margin:2px 0 6px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.bar h2{margin-right:auto}
-#plot{position:relative;height:clamp(360px,62vh,680px);border:1px solid var(--rule)}
+#plot{position:relative;height:clamp(360px,calc(100vh - 285px),760px);border:1px solid var(--rule)}
+/* 그래프와 설정을 나란히. 설정을 보려고 내려도 그래프는 화면에 남음 */
+#top{display:grid;grid-template-columns:minmax(0,1fr) 256px;gap:16px}
+#fig{position:sticky;top:8px;align-self:start}
+#opts{background:var(--field);padding:4px 14px 10px;font-size:14px}
+#opts fieldset{margin:8px 0 0;padding:4px 0 0}#opts fieldset:first-child{border-top:0;margin-top:0}
+#opts label.r{min-height:32px;padding:3px 0}#opts .k{margin:2px 0;gap:4px 6px}#opts .h{font-size:12.5px;line-height:1.4}#opts input[type=number]{width:70px;min-height:32px}#opts select{min-height:32px;font-size:13px;padding:4px 4px}
+@media(max-width:1500px){#fig .bar{gap:5px}#fig .bar button{font-size:13px;padding:6px 7px}}
+@media(max-width:1180px){#top{grid-template-columns:minmax(0,1fr)}#fig{position:static}#opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0 24px}#opts fieldset{border-top:0;margin-top:0}}
 #cv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
 #empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--sub);padding:20px;pointer-events:none}
 select{max-width:100%}#empty b{color:var(--ink);font-size:20px}
@@ -74,7 +82,7 @@ th{position:sticky;top:0;background:var(--field);z-index:1;border-bottom:1px sol
 <body>
 <header>
 <!-- 수정할 때마다 Version과 Updated 날짜를 함께 고칠 것 -->
-<div id="by"><span>Created by Jong-Sung Park (박종성), ECML, Myongji University (명지대학교)</span><a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a><span>Version 1.3.1</span><span>Updated 2026-12-31</span></div>
+<div id="by"><span>Created by Jong-Sung Park (박종성), ECML, Myongji University (명지대학교)</span><a href="mailto:jspark.phd@mju.ac.kr">jspark.phd@mju.ac.kr</a><span>Version 1.4</span><span>Updated 2026-12-31</span></div>
 <h1>XRD Graph <span class="ko">(XRD 그래프)</span></h1><p>Your files are processed only in this browser and are never uploaded.<br><span class="ko">(측정 파일은 이 브라우저 안에서만 처리되며 서버로 전송되지 않습니다.)</span></p><a id="dl" href="index.html" download="XRD-graph.html" title="Works without internet (인터넷 없이 사용 가능)">Download for offline use <span class="ko">(오프라인용 다운로드)</span></a></header>
 <div class="app">
 <aside>
@@ -94,36 +102,39 @@ th{position:sticky;top:0;background:var(--field);z-index:1;border-bottom:1px sol
     <button id="lSave" disabled>Download program with my cards inside (내 카드가 내장된 프로그램 저장)</button>
     <p class="h" id="lNone">Available after you save a card with ☆.<br><span class="ko">(☆로 내 카드를 하나 이상 보관하면 누를 수 있습니다.)</span></p>
   </fieldset>
-
-  <fieldset><legend>Data processing <span class="ko">(데이터 처리)</span></legend>
-    <div class="k"><span>2θ range <span class="ko">(범위)</span></span> <span class="k"><input id="x0" type="number" value="10" step="1" aria-label="Start 2θ (시작)"> – <input id="x1" type="number" value="80" step="1" aria-label="End 2θ (끝)">°</span></div>
-    <label class="r"><input id="norm" type="checkbox" checked><span>Normalize (baseline 0, highest peak 1)<br><span class="ko">(정규화: baseline 0, 최대 피크 1)</span></span></label>
-    <div class="k">Baseline <select id="bmode"><option value="curve">Curved background (곡선 배경)</option><option value="flat">Flat level (수평선)</option></select></div>
-    <div id="bwBox"><label for="bw">Baseline curve width <span class="ko">(곡선이 따라가는 폭)</span> <output id="bwO"></output></label><input id="bw" type="range" min="4" max="40" step="1" value="12">
-    <p class="h">Curved removes the background shape; Flat keeps it. Smaller values follow the background more closely. Turn off Normalize to see the baseline as a dashed line on the raw data.<br><span class="ko">(곡선은 배경 모양을 빼고, 수평선은 남깁니다. 폭이 작을수록 배경 굴곡을 더 따라갑니다. 정규화를 끄면 원자료 위에 baseline이 점선으로 보입니다.)</span></p></div>
-    <label class="r"><input id="clip" type="checkbox"><span>Set noise below baseline (negative values) to 0<br><span class="ko">(baseline 아래 음수 잡음을 0으로)</span></span></label>
-    <label class="r"><input id="ka2" type="checkbox"><span>Remove Kα2 (Cu target)<br><span class="ko">(Kα2 제거: Cu 타깃)</span></span></label>
-    <div class="k" id="rBox"><span>Kα2/Kα1 intensity ratio <span class="ko">(세기비)</span></span> <input id="ratio" type="number" min="0.3" max="0.6" step="0.01" value="0.5"></div>
-  </fieldset>
-
-  <fieldset><legend>Overlay <span class="ko">(겹쳐 그리기)</span></legend>
-    <label class="r"><input id="stack" type="checkbox"><span>Stack with vertical offset<br><span class="ko">(위로 띄워서 쌓기)</span></span></label>
-    <div class="k"><span>Offset <span class="ko">(간격)</span></span> <input id="gap" type="number" min="0" step="0.1" value="1.1"> <span class="h">Highest peak = 1 (최대 피크 높이 = 1)</span></div>
-    <label class="r"><input id="gapTab" type="checkbox"><span>Apply the offset to the data table too<br><span class="ko">(띄운 값을 데이터 표에도 반영)</span></span></label>
-  </fieldset>
-
-  <fieldset><legend>Peak search <span class="ko">(피크 찾기)</span></legend>
-    <label class="r"><input id="mark" type="checkbox" checked><span>Show peak positions on the graph<br><span class="ko">(그래프에 피크 위치 표시)</span></span></label>
-    <label for="sens">Minimum peak height <span class="ko">(최소 피크 높이)</span> <output id="sensO"></output></label><input id="sens" type="range" min="0.5" max="20" step="0.5" value="3">
-    <label class="r" id="hklBox" hidden><input id="hkl" type="checkbox" checked><span>Show indices (hkl) of reference peaks<br><span class="ko">(기준 피크의 지수 표시)</span></span></label>
-  </fieldset>
 </aside>
 
 <main>
+  <div id="top"><div id="fig">
   <div class="bar"><h2>Diffraction pattern <span class="ko">(회절 패턴)</span></h2>
     <button id="back" disabled>Previous zoom (이전 확대)</button><button id="full" disabled>Full view (전체 보기)</button><button id="png" disabled>Save image, PNG (그림 저장)</button></div>
   <div id="plot"><canvas id="cv" aria-label="XRD diffraction pattern (회절 패턴 그래프)"></canvas><div id="empty"><b>Drop XRD files to draw the graph<br><span class="ko">(XRD 파일을 끌어다 놓으면 그래프가 그려집니다)</span></b><span>Anywhere on this page works<br><span class="ko">(이 화면 어디에 놓아도 됩니다)</span></span></div></div>
   <p id="read">Drag over an area to zoom in. Double-click for the full view. Shift+click to add a peak at that position.<br><span class="ko">(그래프에서 영역을 끌면 확대되고, 더블클릭하면 전체 보기로 돌아갑니다. Shift+클릭하면 그 위치를 피크로 추가합니다.)</span></p>
+  </div>
+  <div id="opts">
+  <fieldset><legend>Data processing <span class="ko">(데이터 처리)</span></legend>
+    <div class="k"><span>2θ range <span class="ko">(범위)</span></span> <span class="k"><input id="x0" type="number" value="10" step="1" aria-label="Start 2θ (시작)"> – <input id="x1" type="number" value="80" step="1" aria-label="End 2θ (끝)">°</span></div>
+    <label class="r"><input id="norm" type="checkbox" checked><span>Normalize (baseline 0, highest peak 1)</span></label>
+    <div class="k">Baseline <select id="bmode"><option value="curve">Curved background (곡선 배경)</option><option value="flat">Flat level (수평선)</option></select></div>
+    <div id="bwBox"><label for="bw">Baseline curve width <span class="ko">(곡선이 따라가는 폭)</span> <output id="bwO"></output></label><input id="bw" type="range" min="4" max="40" step="1" value="12">
+    <p class="h">Curved removes the background shape; Flat keeps it. Smaller values follow the background more closely. Turn off Normalize to see the baseline as a dashed line on the raw data.</p></div>
+    <label class="r"><input id="clip" type="checkbox"><span>Set noise below baseline (negative values) to 0</span></label>
+    <label class="r"><input id="ka2" type="checkbox"><span>Remove Kα2 (Cu target)</span></label>
+    <div class="k" id="rBox"><span>Kα2/Kα1 intensity ratio <span class="ko">(세기비)</span></span> <input id="ratio" type="number" min="0.3" max="0.6" step="0.01" value="0.5"></div>
+  </fieldset>
+
+  <fieldset><legend>Overlay <span class="ko">(겹쳐 그리기)</span></legend>
+    <label class="r"><input id="stack" type="checkbox"><span>Stack with vertical offset</span></label>
+    <div class="k"><span>Offset <span class="ko">(간격)</span></span> <input id="gap" type="number" min="0" step="0.1" value="1.1"> <span class="h">Highest peak = 1 (최대 피크 높이 = 1)</span></div>
+    <label class="r"><input id="gapTab" type="checkbox"><span>Apply the offset to the data table too</span></label>
+  </fieldset>
+
+  <fieldset><legend>Peak search <span class="ko">(피크 찾기)</span></legend>
+    <label class="r"><input id="mark" type="checkbox" checked><span>Show peak positions on the graph</span></label>
+    <label for="sens">Minimum peak height <output id="sensO"></output></label><input id="sens" type="range" min="0.5" max="20" step="0.5" value="3">
+    <label class="r" id="hklBox" hidden><input id="hkl" type="checkbox" checked><span>Show indices (hkl) of reference peaks<br><span class="ko">(기준 피크의 지수 표시)</span></span></label>
+  </fieldset>
+  </div></div>
 
   <section><div class="bar"><h2>Processed data <span class="ko">(처리된 데이터)</span></h2><button id="dCopy" disabled>Copy (복사)</button><button id="dSave" class="main" disabled>Save as text, tab-separated (텍스트로 저장)</button></div>
     <label class="r"><input id="withRaw" type="checkbox"><span>Include raw intensity columns (raw, then processed, for each file)<br><span class="ko">(원자료 세기 열도 함께 넣기: 파일마다 raw, 처리된 값 순서)</span></span></label>
